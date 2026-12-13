@@ -1,9 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Px from "./Px";
-import { st, sub } from "@/lib/st";
-
-const LINKS: [string, string][] = [["home", "Home"], ["story", "What I do"], ["work", "Projects"], ["xp", "Experience"], ["certs", "Credentials"], ["contact", "Contact"]];
+import { SECTS, st, sub } from "@/lib/st";
 
 export default function Nav() {
   const [theme, setTheme] = useState<"light" | "dark">("light");
@@ -29,20 +27,21 @@ export default function Nav() {
       <header className="top">
         <a className="brand" href="#home" aria-label="Henrique Arcangelo, back to top">
           <Px n="halo" />
-          <span>arcangelo<em>/ portfolio</em></span>
+          <span>Arcangelo</span>
         </a>
         <div className="top-r">
-          <a className="cta" href="#contact">Contact me</a>
+          <a className="term" href="https://terminal.arcangelo.net" target="_blank" rel="noopener">
+            <Px n="term" /><span>Terminal</span>
+          </a>
           <button className="flip" type="button" onClick={flip} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
             <Px n={theme === "dark" ? "moon" : "sun"} />
           </button>
         </div>
       </header>
       <nav className="side" aria-label="Sections">
-        <span className="side-h">[Index]</span>
-        {LINKS.map(([id, label], i) => (
-          <a key={id} href={`#${id}`} className={sect === id ? "on" : undefined}>
-            <i>{String(i).padStart(2, "0")}</i>{label}
+        {SECTS.map(([id, label], i) => (
+          <a key={id} href={`#${id}`} className={sect === id ? "on" : undefined} aria-current={sect === id ? "location" : undefined}>
+            <i>{String(i + 1).padStart(2, "0")}</i>{label}
           </a>
         ))}
       </nav>
