@@ -108,9 +108,9 @@ export default function Swarm() {
     const g = grp.current, p = ptr.current;
     const asp = size.width / size.height;
     if (st.mob) v.set(0, 2.1, -10);
-    else v.set(SIDES[st.side] * Math.min(4.6, 2.55 * asp), -0.2, -10);
+    else v.set(SIDES[st.side] * Math.min(4.2, 2.3 * asp), -0.2, -10);
     v.applyQuaternion(camera.quaternion).add(camera.position);
-    const sc = st.mob ? 0.62 : st.shape === "dust" ? 1 : 1.05;
+    const sc = st.mob ? 0.62 : st.shape === "dust" ? 0.8 : 1;
     const e = 1 - Math.exp(-dt * 2.6);
     g.position.lerp(v, e);
     g.position.y += Math.sin(t * 0.8) * 0.003;
