@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef } from "react";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { ICONS } from "@/lib/px";
 import { st } from "@/lib/st";
@@ -32,7 +32,7 @@ function dust() {
   const r = rng(42);
   const out = new Float32Array(N * 3);
   for (let i = 0; i < N; i++) {
-    const a = r() * Math.PI * 2, b = Math.acos(2 * r() - 1), rad = 1.6 + r() * 1.1;
+    const a = r() * Math.PI * 2, b = Math.acos(2 * r() - 1), rad = 1.1 + r() * 0.8;
     out[i * 3] = Math.sin(b) * Math.cos(a) * rad;
     out[i * 3 + 1] = Math.cos(b) * rad * 0.55;
     out[i * 3 + 2] = Math.sin(b) * Math.sin(a) * rad;
@@ -40,12 +40,8 @@ function dust() {
   return out;
 }
 
-const SIDES = { l: -1, r: 1, c: 0 };
-
 export default function Swarm() {
   const pts = useRef<THREE.Points>(null!);
-  const { camera, size } = useThree();
-  const v = useMemo(() => new THREE.Vector3(), []);
   const grp = useRef<THREE.Group>(null!);
   const shapes = useMemo(() => {
     const m: Record<string, Float32Array> = { dust: dust() };
@@ -87,7 +83,7 @@ export default function Swarm() {
     if (lastTheme.current !== st.theme) {
       lastTheme.current = st.theme;
       const dark = st.theme === "dark";
-      const a = new THREE.Color(dark ? "#ff8200" : "#16181b"), b = new THREE.Color(dark ? "#ffe3c2" : "#ff5a1f");
+      const a = new THREE.Color(dark ? "#ff8c2e" : "#1e2023"), b = new THREE.Color(dark ? "#ffe3c2" : "#e8a30c");
       const col = geo.attributes.color.array as Float32Array;
       for (let i = 0; i < N; i++) { const c = tone[i] ? b : a; col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
       geo.attributes.color.needsUpdate = true;
@@ -106,24 +102,19 @@ export default function Swarm() {
     geo.attributes.position.needsUpdate = true;
 
     const g = grp.current, p = ptr.current;
-    const asp = size.width / size.height;
-    if (st.mob) v.set(0, 2.1, -10);
-    else v.set(SIDES[st.side] * Math.min(4.2, 2.3 * asp), -0.2, -10);
-    v.applyQuaternion(camera.quaternion).add(camera.position);
-    const sc = st.mob ? 0.62 : st.shape === "dust" ? 0.8 : 1;
     const e = 1 - Math.exp(-dt * 2.6);
-    g.position.lerp(v, e);
-    g.position.y += Math.sin(t * 0.8) * 0.003;
+    const sc = st.shape === "dust" ? 0.9 : 0.78;
     g.scale.setScalar(g.scale.x + (sc - g.scale.x) * e);
+    g.position.y = Math.sin(t * 0.8) * 0.06;
     const ry = st.shape === "dust" ? t * 0.12 : Math.sin(t * 0.45) * 0.35 + p.x * 0.6;
     g.rotation.y += (ry - g.rotation.y) * (st.shape === "dust" ? 1 : e);
     g.rotation.x += (p.y * 0.25 - g.rotation.x) * e;
   });
 
   return (
-    <group ref={grp} position={[4, 2, 0]}>
+    <group ref={grp}>
       <points ref={pts} geometry={geo} frustumCulled={false}>
-        <pointsMaterial size={0.058} sizeAttenuation vertexColors transparent opacity={0.95} depthWrite={false} />
+        <pointsMaterial size={0.05} sizeAttenuation vertexColors transparent opacity={0.95} depthWrite={false} />
       </points>
     </group>
   );
