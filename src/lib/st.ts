@@ -1,18 +1,10 @@
-export type Side = "l" | "r" | "c";
-
 export const st = {
-  shape: "dust",
-  side: "r" as Side,
-  cam: "hero",
-  prog: 0,
+  k: "hero",
   sect: "home",
-  ch: -1,
-  dial: 0.5,
+  prog: 0,
   theme: "light" as "light" | "dark",
   reduce: false,
   mob: false,
-  y: 0,
-  go: (y: number) => scrollTo({ top: y, behavior: "smooth" }),
 };
 
 const subs = new Set<() => void>();
@@ -22,22 +14,22 @@ export const sub = (f: () => void) => {
 };
 export const ping = () => subs.forEach((f) => f());
 
-export const SECTS: [string, string][] = [["home", "Home"], ["story", "What I do"], ["work", "Projects"], ["xp", "Experience"], ["certs", "Credentials"], ["contact", "Contact"]];
+export type Rig = { x: number; y: number; z: number; s: number; rx: number; ry: number; ex: number; ring: number; spin: number };
+export const rig: Rig = { x: 2.6, y: 0, z: 0, s: 1, rx: 0.2, ry: 0, ex: 0, ring: 0, spin: 1 };
 
-export const CAMS: Record<string, { pos: [number, number, number]; look: [number, number, number] }> = {
-  hero: { pos: [0, 5.5, 12], look: [0, -1, -14] },
-  story: { pos: [0, 3, 10], look: [0, 0.5, -4] },
-  work: { pos: [-2, 2.2, 9], look: [0, 0, -6] },
-  xp: { pos: [2, 4.2, 11], look: [0, -0.5, -8] },
-  certs: { pos: [-1, 6, 12], look: [0, -1, -10] },
-  out: { pos: [0, 9, 14], look: [0, -2, -20] },
+const r = (x: number, y: number, z: number, s: number, rx: number, ry: number, ex: number, ring: number, spin = 1): Rig => ({ x, y, z, s, rx, ry, ex, ring, spin });
+
+export const KEYS: Record<string, Rig> = {
+  hero: r(2.7, 0, 0, 1, 0.2, 0, 0, 0, 1),
+  services: r(-3.9, -2.1, -1, 0.62, 0.9, 2.2, 0.55, 1, 0.6),
+  work: r(3.3, 2.15, 0, 0.32, -0.4, 4.6, 0.7, 0.4, 0.4),
+  reviews: r(-4.2, -2.2, -1, 0.55, 1.4, 6.6, 0.25, 1, 0.8),
+  contact: r(2.8, 0, -1, 1.05, 0.1, 8.8, 0, 0, 1.4),
 };
 
-export const POSE: Record<string, { z: number; tx: number; tz: number; s: number }> = {
-  home: { z: -12, tx: -1.02, tz: 0.12, s: 0.92 },
-  story: { z: -13, tx: -0.42, tz: -0.06, s: 0.84 },
-  work: { z: -12, tx: -1.12, tz: -0.14, s: 0.92 },
-  xp: { z: -12, tx: -1.2, tz: 0.08, s: 0.94 },
-  certs: { z: -13, tx: -0.6, tz: 0.1, s: 0.86 },
-  contact: { z: -13.5, tx: -0.24, tz: 0, s: 0.84 },
+export const TOASTS: Record<string, [string, string]> = {
+  services: ["Capabilities", "4 disciplines loaded"],
+  work: ["Archive", "4 projects unlocked"],
+  reviews: ["Transmissions", "Client field reports"],
+  contact: ["Channel open", "Email reaches me directly"],
 };
