@@ -55,7 +55,7 @@ export const PROJECTS: Proj[] = [
     links: [["GitHub", "https://github.com/ARCANGEL0/OnionChat"]],
   },
   {
-    id: "psx", name: "PSX Apartment", kind: "3D website", dom: "psx.arcangelo.net",
+    id: "psx", name: "PSX Apartment", kind: "3D website", img: "w/psx.webp",
     d: "A PlayStation 1 style apartment you can walk through in the browser. Real-time 3D that runs on a phone.",
     tags: ["Three.js", "WebGL"],
     links: [["Visit site", "https://psx.arcangelo.net"]],
@@ -67,10 +67,22 @@ export const PROJECTS: Proj[] = [
     links: [["GitHub", "https://github.com/ARCANGEL0/Mitsu"], ["PyPI", "https://pypi.org/project/mitsu/"]],
   },
   {
-    id: "arcx", name: "ArcX API", kind: "API platform", dom: "api.arcangelo.net",
-    d: "An API gateway with routing, keys and rate limits. Every service I run goes through it.",
+    id: "arcx", name: "ArcX API", kind: "API platform", img: "w/arcx.webp",
+    d: "An API gateway with keys and rate limits, and a public catalog of more than 150 endpoints for AI, media, search and more. Each one comes with a request you can copy and run.",
     tags: ["Node.js", "Gateway"],
     links: [["Visit API", "https://api.arcangelo.net"]],
+  },
+  {
+    id: "xp", name: "Windows XP JS Pack Edition 2001", kind: "Web desktop", img: "w/xp.webp",
+    d: "Windows XP rebuilt in the browser: desktop, start menu, taskbar and classic games running in their own windows.",
+    tags: ["JavaScript", "Browser OS"],
+    links: [["Visit site", "https://xp.arcangelo.net"]],
+  },
+  {
+    id: "arcos", name: "ARC/OS", kind: "Web terminal", img: "w/arcos.webp",
+    d: "A green phosphor CRT terminal that runs a working Unix-style shell in the browser, with programs, a radio, system stats and a calendar.",
+    tags: ["Unix shell", "CRT"],
+    links: [["Open terminal", "https://terminal.arcangelo.net"]],
   },
   {
     id: "deck", name: "Cyberdeck Shell", kind: "Desktop UI", img: "w/deck.webp",

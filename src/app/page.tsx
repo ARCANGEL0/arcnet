@@ -3,11 +3,11 @@ import Drive from "@/components/Drive";
 import Hud from "@/components/Hud";
 import Nav from "@/components/Nav";
 import Rv from "@/components/Rv";
+import IsoMap from "@/components/IsoMap";
 import CopyMail from "@/components/CopyMail";
 import { CONTACT, PROJECTS, REVIEWS, SAMPLES, SERVICES, STEPS } from "@/lib/data";
 
 const ext = (u: string) => ({ href: u, target: "_blank", rel: "noopener" });
-const NODE = ["Web", "App", "API", "Sec"];
 const ini = (n: string) => n.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
 export default function Home() {
@@ -39,28 +39,25 @@ export default function Home() {
         </section>
 
         <section className="svc" id="services" data-k="services">
-          <div className="svc-l">
-            <span className="ghost" aria-hidden="true">01</span>
-            <h2 data-rv="">Services</h2>
-            <ol className="map">
-              {SERVICES.map((s, i) => <li key={s.id} data-i={s.code} style={{ marginLeft: i % 2 ? 70 : 0 }}><em>1-{i + 1} {NODE[i]}</em><span className="sr">{s.t}</span></li>)}
-            </ol>
+          <div className="sv-st">
+            <header className="sv-h">
+              <span className="ghost" aria-hidden="true">01</span>
+              <h2 data-rv="">Services</h2>
+              <p className="p">Scroll to move through the map, or pick a node.</p>
+            </header>
+            <IsoMap />
           </div>
-          <div className="svc-r">
-            {SERVICES.map((s, i) => (
-              <article className="beat" key={s.id} data-b={s.code}>
-                <div className="stage">
-                  <p className="sm">Stage 1-{i + 1}</p>
-                  <h3>{s.t}</h3>
-                  <p className="sm stk">( Stack: {s.stack.replaceAll(", ", " / ")} )</p>
-                  <p className="p">{s.d}</p>
-                  <hr />
-                  <p className="sm">What you get</p>
-                  <ul className="dia">{s.get.map((g) => <li key={g}>{g}</li>)}</ul>
-                </div>
-              </article>
-            ))}
-          </div>
+          {SERVICES.map((s, i) => (
+            <article className="sv-b" key={s.id} id={`s-${s.id}`} data-b={s.code}>
+              <div className="sv-t">
+                <p className="sm">Stage 1-{i + 1}</p>
+                <h3>{s.t}</h3>
+                <p className="p">{s.d}</p>
+                <ul className="dia">{s.get.map((g) => <li key={g}>{g}</li>)}</ul>
+                <p className="sm">Stack: {s.stack}</p>
+              </div>
+            </article>
+          ))}
         </section>
 
         <section className="steps" id="process" data-k="process" data-b="steps">
@@ -88,7 +85,7 @@ export default function Home() {
           </header>
           <ul className="gal">
             {PROJECTS.map((p, i) => (
-              <li key={p.id} className={`pc br${i === 0 ? " wide" : ""}`}>
+              <li key={p.id} className={`pc br${i === 0 || i === PROJECTS.length - 1 ? " wide" : ""}`}>
                 <div className="pc-img">
                   {p.img
                     ? <img src={p.img} alt={`${p.name} screenshot`} loading="lazy" width={1200} height={750} />

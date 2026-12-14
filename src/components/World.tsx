@@ -81,12 +81,6 @@ const tri = (x: number, y: number, k: number) => {
   if (y > ty || y < by) return false;
   return Math.abs(x) <= hw * ((y - by) / (ty - by));
 };
-const shield = (x: number, y: number, k: number) => {
-  if (y > 1.9 * k || y < -2.2 * k) return false;
-  const w = y > 0 ? 1.8 * k : 1.8 * k * ((y + 2.2 * k) / (2.2 * k));
-  return Math.abs(x) <= w;
-};
-
 const FORMS: Record<string, Form> = {
   core: (() => {
     const r = rnd(21);
@@ -103,10 +97,6 @@ const FORMS: Record<string, Form> = {
     }
     return { p, q };
   })(),
-  web: flat(fill((x, y) => Math.abs(x) < 2.6 && Math.abs(y) < 1.7 && !(Math.abs(x) < 2.12 && y < 0.95 && y > -1.25), 2.7, 1.8)),
-  app: flat(fill((x, y) => Math.abs(x) < 1.1 && Math.abs(y) < 2.05 && !(Math.abs(x) < 0.74 && y < 1.6 && y > -1.55), 1.2, 2.1)),
-  api: flat(fill((x, y) => Math.abs(x) < 2.3 && [1.25, 0, -1.25].some((c) => Math.abs(y - c) < 0.4) && ![1.25, 0, -1.25].some((c) => Math.hypot(x - 1.75, y - c) < 0.17), 2.4, 1.7)),
-  sec: flat(fill((x, y) => shield(x, y, 1) && !shield(x, y + 0.15, 0.7), 1.9, 2.3)),
   steps: flat(fill((x, y) => { const u = (x + 2.6) / 1.3; const k = Math.floor(u); return k >= 0 && k < 4 && u - k < 0.78 && y > -2 && y < -2 + 1.0 * (k + 1); }, 2.7, 2.1), 0.04),
   tri: flat(fill((x, y) => tri(x, y, 1) && !tri(x, y + 0.2, 0.66), 2.8, 2.5), 0.05),
   vortex: (() => {
@@ -131,12 +121,12 @@ const BURST: V3[] = SH.map((s, i) => {
 type Key = { f: string; gx: number; gy: number; cam: V3; look: V3; my?: number };
 const KEYS: Record<string, Key> = {
   hero: { f: "core", gx: 0, gy: -0.3, cam: [-1.4, 3.1, 18], look: [-3.1, 2.9, 0] },
-  s0: { f: "web", gx: 0, gy: 0, cam: [2.2, 3, 17.5], look: [1.2, 2.7, 0] },
-  s1: { f: "app", gx: 0, gy: 0, cam: [0.2, 2.7, 17], look: [1.1, 2.7, 0] },
-  s2: { f: "api", gx: 0, gy: 0, cam: [2.2, 3.2, 17.5], look: [1.2, 2.7, 0] },
-  s3: { f: "sec", gx: 0, gy: 0, cam: [0.2, 2.5, 17], look: [1.1, 2.7, 0] },
+  s0: { f: "core", gx: 0, gy: -0.3, cam: [-1.4, 3.1, 18], look: [-3.1, 2.9, 0] },
+  s1: { f: "core", gx: 0, gy: -0.3, cam: [-1.4, 3.1, 18], look: [-3.1, 2.9, 0] },
+  s2: { f: "core", gx: 0, gy: -0.3, cam: [-1.4, 3.1, 18], look: [-3.1, 2.9, 0] },
+  s3: { f: "core", gx: 0, gy: -0.3, cam: [-1.4, 3.1, 18], look: [-3.1, 2.9, 0] },
   steps: { f: "steps", gx: 0, gy: 0.18, cam: [-3, 2.4, 17.5], look: [-1.7, 1.25, 0] },
-  work: { f: "tri", gx: 0, gy: 0.35, cam: [-3, 1.4, 24], look: [-5, 0.6, 0], my: 3.2 },
+  work: { f: "tri", gx: 0, gy: 0.35, cam: [-6, 1.2, 34], look: [-8.5, -2.2, 0], my: 3.2 },
   revs: { f: "vortex", gx: 0, gy: 0, cam: [0, 5.2, 15], look: [0, 0.4, 0], my: 2.6 },
   contact: { f: "core", gx: 0, gy: 0.4, cam: [-3.4, 2.2, 26], look: [-4.9, 1.3, 0], my: 4.2 },
 };
