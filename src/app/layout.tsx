@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Pixelify_Sans, Shippori_Mincho, Silkscreen } from "next/font/google";
 import "./globals.css";
 
-const serif = Shippori_Mincho({ variable: "--f-serif", subsets: ["latin"], weight: ["400", "500", "600"] });
+const serif = Shippori_Mincho({ variable: "--f-serif", subsets: ["latin"], weight: ["400", "500", "600"], preload: false });
 const sans = Geist({ variable: "--f-sans", subsets: ["latin"] });
 const mono = Geist_Mono({ variable: "--f-mono", subsets: ["latin"] });
 const pixel = Pixelify_Sans({ variable: "--f-pixel", subsets: ["latin"], weight: ["500", "700"] });
