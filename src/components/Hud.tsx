@@ -14,7 +14,7 @@ export default function Hud() {
   const [k, setK] = useState("hero");
 
   useEffect(() => {
-    const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Lisbon", hour: "2-digit", minute: "2-digit" });
+    const fmt = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
     const tick = () => setTime(fmt.format(new Date()));
     tick();
     const id = setInterval(tick, 10000);
@@ -25,6 +25,12 @@ export default function Hud() {
     return () => { clearInterval(id); off(); io.disconnect(); };
   }, []);
 
+  const next = () => {
+    const y = scrollY + 8;
+    const to = [...document.querySelectorAll<HTMLElement>("main > section, .sv-b, #foot")].map((e) => e.getBoundingClientRect().top + scrollY).filter((v) => v > y).sort((a, b) => a - b)[0];
+    window.scrollTo({ top: to ?? 0, behavior: "smooth" });
+  };
+
   const c = `${String(n).padStart(2, "0")}/${String(tot).padStart(2, "0")}`;
   return (
     <div className="hud" aria-hidden="true">
@@ -33,8 +39,8 @@ export default function Hud() {
         <div><b>{c}</b><small>{NAME[k] ?? t.intro}</small></div>
       </div>
       <div className="stat">
-        <span className="logs"><Px n="down" />Logs</span>
-        <span className="msg"><Px n="info" />{NAME[k] ?? t.intro}<em>Porto {time}</em><em>{c}</em></span>
+        <button className="logs" type="button" tabIndex={-1} onClick={next}><Px n="down" />{t.scroll}</button>
+        <span className="msg"><Px n="info" />{NAME[k] ?? t.intro}<em>{time}</em><em>{c}</em></span>
       </div>
     </div>
   );

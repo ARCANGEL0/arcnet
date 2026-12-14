@@ -22,7 +22,8 @@ export default function Home() {
     ["Telegram", CONTACT.telegramLabel, CONTACT.telegram],
     ["WhatsApp", CONTACT.phone, CONTACT.whatsapp],
     ["GitHub", CONTACT.githubLabel, CONTACT.github],
-    [t.nav.terminal, "terminal.arcangelo.net", CONTACT.terminal],
+    ["Ko-fi", "ko-fi.com/henryarcangelo", "https://ko-fi.com/henryarcangelo"],
+    ["Hack The Box", "app.hackthebox.com/users/126962", "https://app.hackthebox.com/users/126962"],
   ];
   return (
     <>
@@ -126,9 +127,6 @@ export default function Home() {
               <p className="sm">{t.email}</p>
               <CopyMail />
             </div>
-            <div className="c c-go">
-              <a className="ready" href={`mailto:${CONTACT.email}?subject=${encodeURIComponent(t.subj)}`}><b>{t.start}</b><small>{t.ready}</small></a>
-            </div>
             {out.map(([l, v, u]) => (
               <a key={l} className="c c-l" {...ext(u)}>
                 <span className="sm">{l}</span>
@@ -152,7 +150,6 @@ export default function Home() {
             </ul>
           </nav>
           <p className="c sm">© 2026 Henrique Arcangelo</p>
-          <p className="c sm">{t.place}</p>
           <p className="c sm"><a href="#home">{t.top} ▲</a></p>
         </div>
         <p className="wm" aria-hidden="true"><i /><i /><i /><i />Arcangelo</p>
