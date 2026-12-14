@@ -26,7 +26,6 @@ export default function Nav() {
 
   return (
     <header className="top">
-      <a className="brand" href="#home">Henrique Arcangelo<small>Web developer / Porto</small></a>
       <div className="top-r">
         <nav className="nl" aria-label="Sections">
           {links.map(([id, l]) => <a key={id} href={`#${id}`} className={`chip${k === id ? " on" : ""}`} aria-current={k === id ? "location" : undefined}>{l}</a>)}

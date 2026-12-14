@@ -8,7 +8,7 @@ import { st, sub } from "@/lib/st";
 type Th = "light" | "dark";
 type V3 = [number, number, number];
 
-const W = 2.2, H = 5.2, D = 0.44, NX = 7, NY = 16, MID = 2.7;
+const W = 2.2, H = 5.2, D = 0.44, NX = 7, NY = 16, MID = 2.7, CY = 3.4;
 const BG = { light: "#ECECEC", dark: "#000000" };
 
 const rnd = (s: number) => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
@@ -88,7 +88,21 @@ const shield = (x: number, y: number, k: number) => {
 };
 
 const FORMS: Record<string, Form> = {
-  slab: { p: SH.map((s) => [s.cx, s.cy, 0] as V3), q: SH.map(() => new THREE.Quaternion()) },
+  core: (() => {
+    const r = rnd(21);
+    const p: V3[] = [];
+    const q: THREE.Quaternion[] = [];
+    for (let i = 0; i < N; i++) {
+      const u = ((i + r() * 0.8) / N) * Math.PI * 2;
+      const R = 2.05 + 0.32 * Math.sin(3 * u);
+      const tb = 0.16 + 0.46 * Math.pow(Math.abs(Math.sin(2 * u + 0.7)), 1.5);
+      const v = r() * Math.PI * 2;
+      const rr = tb * Math.sqrt(r());
+      p.push([(R + rr * Math.cos(v)) * Math.cos(u), CY + (R + rr * Math.cos(v)) * Math.sin(u), rr * Math.sin(v) + 0.55 * Math.sin(2 * u)]);
+      q.push(new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * Math.PI, r() * Math.PI, u + r())));
+    }
+    return { p, q };
+  })(),
   web: flat(fill((x, y) => Math.abs(x) < 2.6 && Math.abs(y) < 1.7 && !(Math.abs(x) < 2.12 && y < 0.95 && y > -1.25), 2.7, 1.8)),
   app: flat(fill((x, y) => Math.abs(x) < 1.1 && Math.abs(y) < 2.05 && !(Math.abs(x) < 0.74 && y < 1.6 && y > -1.55), 1.2, 2.1)),
   api: flat(fill((x, y) => Math.abs(x) < 2.3 && [1.25, 0, -1.25].some((c) => Math.abs(y - c) < 0.4) && ![1.25, 0, -1.25].some((c) => Math.hypot(x - 1.75, y - c) < 0.17), 2.4, 1.7)),
@@ -116,28 +130,60 @@ const BURST: V3[] = SH.map((s, i) => {
 
 type Key = { f: string; gx: number; gy: number; cam: V3; look: V3; my?: number };
 const KEYS: Record<string, Key> = {
-  hero: { f: "slab", gx: 0, gy: -0.5, cam: [2.2, 1.1, 12.5], look: [-2.3, 2.9, 0] },
+  hero: { f: "core", gx: 0, gy: -0.3, cam: [-1.4, 3.1, 18], look: [-3.1, 2.9, 0] },
   s0: { f: "web", gx: 0, gy: 0, cam: [2.2, 3, 17.5], look: [1.2, 2.7, 0] },
   s1: { f: "app", gx: 0, gy: 0, cam: [0.2, 2.7, 17], look: [1.1, 2.7, 0] },
   s2: { f: "api", gx: 0, gy: 0, cam: [2.2, 3.2, 17.5], look: [1.2, 2.7, 0] },
   s3: { f: "sec", gx: 0, gy: 0, cam: [0.2, 2.5, 17], look: [1.1, 2.7, 0] },
   steps: { f: "steps", gx: 0, gy: 0.18, cam: [-3, 2.4, 17.5], look: [-1.7, 1.25, 0] },
-  w0: { f: "tri", gx: 0, gy: 0, cam: [1.4, 2.6, 18], look: [2, 2.2, 0] },
-  w1: { f: "tri", gx: 0, gy: 0.5, cam: [7.5, 2.2, 18], look: [2.1, 2.1, -1] },
-  w2: { f: "tri", gx: 0, gy: -0.45, cam: [-3.5, 6.8, 16.5], look: [2, 2, 0] },
-  w3: { f: "tri", gx: 0, gy: 0.15, cam: [1.8, 1.2, 15.5], look: [2, 2.4, 0] },
-  revs: { f: "vortex", gx: 0, gy: 0, cam: [0, 5.2, 15], look: [0, 0.4, 0] },
-  contact: { f: "slab", gx: 0, gy: 0.7, cam: [-3.4, 1.3, 15.5], look: [-1.9, 3.1, 0], my: 4.2 },
+  work: { f: "tri", gx: 0, gy: 0.35, cam: [-3, 1.4, 24], look: [-5, 0.6, 0], my: 3.2 },
+  revs: { f: "vortex", gx: 0, gy: 0, cam: [0, 5.2, 15], look: [0, 0.4, 0], my: 2.6 },
+  contact: { f: "core", gx: 0, gy: 0.4, cam: [-3.4, 2.2, 26], look: [-4.9, 1.3, 0], my: 4.2 },
 };
 
 const sm = (t: number) => t * t * (3 - 2 * t);
 const lerp3 = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+const coneG = new THREE.ConeGeometry(0.26, 0.5, 3);
+const lineV = new THREE.BoxGeometry(0.012, 7.6, 0.012);
+const lineH = new THREE.BoxGeometry(8.4, 0.012, 0.012);
+const tick = new THREE.BoxGeometry(0.16, 0.012, 0.012);
+
+function Core({ th, wt }: { th: Th; wt: { current: number } }) {
+  const g = useRef<THREE.Group>(null);
+  const tri = useRef<THREE.Mesh>(null);
+  const sz = useRef(0);
+  const dark = th === "dark";
+  useFrame(({ clock }, dt) => {
+    sz.current += (wt.current - sz.current) * Math.min(1, dt * 5);
+    const k = sm(Math.max(0, Math.min(1, sz.current)));
+    if (g.current) { g.current.scale.setScalar(Math.max(0.0001, k)); g.current.visible = k > 0.01; }
+    if (tri.current && !st.reduce) tri.current.rotation.y = clock.elapsedTime * 0.8;
+  });
+  const ink = dark ? "#ff8c2e" : "#141414";
+  return (
+    <group ref={g} position={[0, CY, 0]}>
+      <mesh>
+        <sphereGeometry args={[1.05, 64, 48]} />
+        <meshPhysicalMaterial color={dark ? "#555" : "#ffffff"} transmission={dark ? 0 : 1} thickness={1.4} roughness={dark ? 0.3 : 0.04} ior={1.45} clearcoat={1} envMapIntensity={dark ? 1 : 1.4} metalness={0} />
+      </mesh>
+      <mesh ref={tri} geometry={coneG} rotation-z={Math.PI}>
+        <meshStandardMaterial color={ink} emissive={ink} emissiveIntensity={dark ? 1 : 0.15} roughness={0.4} />
+      </mesh>
+      <mesh geometry={lineV}><meshBasicMaterial color={ink} transparent opacity={0.55} /></mesh>
+      <mesh geometry={lineH}><meshBasicMaterial color={ink} transparent opacity={0.55} /></mesh>
+      {[-3.6, 3.6].map((y) => <mesh key={y} geometry={tick} position={[0, y, 0]}><meshBasicMaterial color={ink} /></mesh>)}
+      {[-4, 4].map((x) => <mesh key={x} geometry={tick} position={[x, 0, 0]} rotation-z={Math.PI / 2}><meshBasicMaterial color={ink} /></mesh>)}
+    </group>
+  );
+}
 
 function Shards({ th }: { th: Th }) {
   const grp = useRef<THREE.Group>(null);
   const refs = useRef<(THREE.Mesh | null)[]>([]);
   const t0 = useRef(-1);
   const cur = useRef({ gx: 0, gy: 0 });
+  const wt = useRef(1);
   const mats = useMemo(() => {
     const gloss = new THREE.MeshPhysicalMaterial({ color: th === "dark" ? "#7a7a7a" : "#0a0a0b", roughness: th === "dark" ? 0.42 : 0.14, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.5 });
     const cut = th === "dark"
@@ -157,10 +203,11 @@ function Shards({ th }: { th: Th }) {
     const kb = KEYS[bs[Math.min(bs.length - 1, i + 1)]] ?? ka;
     const t = f - i;
     const A = FORMS[ka.f], B = FORMS[kb.f];
-    const amp = ka.f === kb.f ? 0 : ka.f === "slab" || kb.f === "slab" ? 2.2 : 1.5;
+    const amp = ka.f === kb.f ? 0 : ka.f === "core" || kb.f === "core" ? 2.2 : 1.5;
     const time = st.reduce ? 0 : clock.elapsedTime;
     const vort = (ka.f === "vortex" ? 1 - sm(t) : 0) + (kb.f === "vortex" ? sm(t) : 0);
-    const loose = ka.f !== "slab" || kb.f !== "slab";
+    const cw = (ka.f === "core" ? 1 - sm(t) : 0) + (kb.f === "core" ? sm(t) : 0);
+    wt.current = cw;
     for (let n = 0; n < N; n++) {
       const m = refs.current[n];
       if (!m) continue;
@@ -176,7 +223,12 @@ function Shards({ th }: { th: Th }) {
         const c = Math.cos(a), si = Math.sin(a);
         p = [p[0] * c - p[2] * si, p[1], p[0] * si + p[2] * c];
       }
-      if (loose && !st.reduce) p[1] += Math.sin(time * 0.9 + n) * 0.025;
+      if (cw > 0.001) {
+        const a = time * 0.1 * cw;
+        const c = Math.cos(a), si = Math.sin(a), dy = p[1] - CY;
+        p = [p[0] * c - dy * si, CY + p[0] * si + dy * c, p[2]];
+      }
+      if (!st.reduce) p[1] += Math.sin(time * 0.9 + n) * 0.025;
       if (intro < 1) {
         const ie = sm(Math.min(1, Math.max(0, intro * 1.5 - s.dl * 0.5)));
         p = lerp3(BURST[n], p, ie);
@@ -192,14 +244,14 @@ function Shards({ th }: { th: Th }) {
       const k = 1 - Math.exp(-dt * 4);
       cur.current.gx += (gx - cur.current.gx) * k;
       cur.current.gy += (gy - cur.current.gy) * k;
-      const slabish = (ka.f === "slab" ? 1 - sm(t) : 0) + (kb.f === "slab" ? sm(t) : 0);
       g.position.x = cur.current.gx;
-      g.rotation.y = cur.current.gy + (st.reduce ? 0 : Math.sin(time * 0.25) * 0.35 * slabish);
+      g.rotation.y = cur.current.gy + (st.reduce ? 0 : Math.sin(time * 0.25) * 0.3 * cw);
     }
   });
   return (
     <group ref={grp}>
       {SH.map((s, n) => <mesh key={n} ref={(r) => { refs.current[n] = r; }} geometry={s.geo} material={mats} castShadow />)}
+      <Core th={th} wt={wt} />
     </group>
   );
 }
@@ -317,7 +369,7 @@ function Scene({ th, mob }: { th: Th; mob: boolean }) {
   const { scene, invalidate } = useThree();
   useEffect(() => {
     scene.background = new THREE.Color(BG[th]);
-    scene.fog = new THREE.Fog(BG[th], 16, 42);
+    scene.fog = new THREE.Fog(BG[th], 22, 60);
     invalidate();
   }, [th, scene, invalidate]);
   return (

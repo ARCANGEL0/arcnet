@@ -17,7 +17,10 @@ export default function Hud() {
     tick();
     const id = setInterval(tick, 10000);
     const off = sub(() => { setN(Math.round(st.f) + 1); setTot(st.bs.length); setK(st.k); });
-    return () => { clearInterval(id); off(); };
+    const ft = document.getElementById("foot");
+    const io = new IntersectionObserver(([e]) => document.documentElement.classList.toggle("end", e.isIntersecting), { rootMargin: "0px 0px -10% 0px" });
+    if (ft) io.observe(ft);
+    return () => { clearInterval(id); off(); io.disconnect(); };
   }, []);
 
   const c = `${String(n).padStart(2, "0")}/${String(tot).padStart(2, "0")}`;

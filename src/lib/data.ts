@@ -45,30 +45,36 @@ export const STEPS = [
   { t: "Launch", d: "I deploy it, test it for security issues and hand over the code and all the accounts." },
 ];
 
-export type Proj = { id: string; code: string; name: string; kind: string; d: string; tags: string[]; links: [string, string][] };
+export type Proj = { id: string; name: string; kind: string; d: string; tags: string[]; img?: string; dom?: string; links: [string, string][] };
 
 export const PROJECTS: Proj[] = [
   {
-    id: "psx", code: "w0", name: "PSX Apartment", kind: "3D website",
+    id: "onion", name: "OnionChat", kind: "Android app", img: "w/onion.webp",
+    d: "Private chat for Android. The phone that opens a room hosts it as a Tor hidden service, so no company server sits in the middle. People join by scanning a QR code.",
+    tags: ["Flutter", "Tor", "Dart"],
+    links: [["GitHub", "https://github.com/ARCANGEL0/OnionChat"]],
+  },
+  {
+    id: "psx", name: "PSX Apartment", kind: "3D website", dom: "psx.arcangelo.net",
     d: "A PlayStation 1 style apartment you can walk through in the browser. Real-time 3D that runs on a phone.",
     tags: ["Three.js", "WebGL"],
     links: [["Visit site", "https://psx.arcangelo.net"]],
   },
   {
-    id: "mitsu", code: "w1", name: "Mitsu", kind: "AI tool",
+    id: "mitsu", name: "Mitsu", kind: "AI tool", img: "w/mitsu.webp",
     d: "A security assistant that connects language models to more than 165 tools through its own MCP server. Works with over 20 model providers.",
     tags: ["Python", "MCP", "LLM agents"],
     links: [["GitHub", "https://github.com/ARCANGEL0/Mitsu"], ["PyPI", "https://pypi.org/project/mitsu/"]],
   },
   {
-    id: "arcx", code: "w2", name: "ArcX API", kind: "API platform",
+    id: "arcx", name: "ArcX API", kind: "API platform", dom: "api.arcangelo.net",
     d: "An API gateway with routing, keys and rate limits. Every service I run goes through it.",
     tags: ["Node.js", "Gateway"],
     links: [["Visit API", "https://api.arcangelo.net"]],
   },
   {
-    id: "deck", code: "w3", name: "Cyberdeck Shell", kind: "Desktop UI",
-    d: "A Linux desktop interface styled as a game HUD, with system stats, weather and a music player.",
+    id: "deck", name: "Cyberdeck Shell", kind: "Desktop UI", img: "w/deck.webp",
+    d: "A Linux desktop interface styled as a game HUD, with system stats, weather, a music player and a theme wheel.",
     tags: ["TypeScript", "Hyprland"],
     links: [["GitHub", "https://github.com/ARCANGEL0/Cyberarch-Shell"]],
   },
