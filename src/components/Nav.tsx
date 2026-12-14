@@ -8,16 +8,44 @@ import { LANGS, LNAME } from "@/lib/i18n";
 import { setLang, useLang, useT } from "@/lib/lang";
 
 const PX: [number, number][] = [
-  "...XXXXX...",
-  "..X.....X..",
-  "...XXXXX...",
-  ".....X.....",
-  "X...XXX...X",
-  "XX.XXXXX.XX",
-  "XXXXXXXXXXX",
-  ".XXX.X.XXX.",
-  "..X..X..X..",
+  "....XXXXXXX....",
+  "...X.......X...",
+  "....XXXXXXX....",
+  "...............",
+  "......XXX......",
+  "X.....XXX.....X",
+  "XX....XXX....XX",
+  "X.X..XXXXX..X.X",
+  "XX.XXXXXXXXX.XX",
+  ".XX.XXXXXXX.XX.",
+  "..XX.XXXXX.XX..",
+  "...X..XXX..X...",
+  "......X.X......",
 ].flatMap((r, y) => r.split("").flatMap((c, x) => (c === "X" ? [[x, y] as [number, number]] : [])));
+
+const GF: Record<string, number[][][]> = {
+  L: [[[0, 6], [2, 0], [4, 6]]],
+  R: [[[0, 6], [0, 0], [3, 0], [4, 1], [4, 2], [3, 3], [0, 3]], [[2, 3], [4, 6]]],
+  C: [[[4, 0], [1, 0], [0, 1], [0, 5], [1, 6], [4, 6]]],
+  A: [[[0, 6], [0, 2], [2, 0], [4, 2], [4, 6]], [[0, 4], [4, 4]]],
+  N: [[[0, 6], [0, 0], [4, 6], [4, 0]]],
+  G: [[[4, 1], [3, 0], [1, 0], [0, 1], [0, 5], [1, 6], [3, 6], [4, 5], [4, 3], [2, 3]]],
+  E: [[[4, 0], [0, 0], [0, 6], [4, 6]], [[0, 3], [3, 3]]],
+  M: [[[0, 0], [0, 6], [4, 6]]],
+  O: [[[1, 0], [3, 0], [4, 1], [4, 5], [3, 6], [1, 6], [0, 5], [0, 1], [1, 0]]],
+};
+const WD = "LRCANGEMO".split("").map((c, i) => GF[c].map((ln) => ln.map(([x, y]) => [x + i * 7, y + 1])));
+const WP = WD.flatMap((g) => g.map((ln) => "M" + ln.map(([x, y]) => `${x} ${y}`).join("L")));
+const WN = [...new Set(WD.flatMap((g) => g.flatMap((ln) => ln.map(([x, y]) => `${x},${y}`))))].map((k) => k.split(",").map(Number));
+
+function Word({ c }: { c?: string }) {
+  return (
+    <svg className={`lg-s${c ? ` ${c}` : ""}`} viewBox="-1 0 63 8" aria-hidden="true">
+      {WP.map((d, i) => <path key={i} d={d} pathLength={1} />)}
+      {WN.map(([x, y], i) => <rect key={i} x={x - 0.45} y={y - 0.45} width={0.9} height={0.9} />)}
+    </svg>
+  );
+}
 
 export default function Nav() {
   const t = useT();
@@ -54,11 +82,11 @@ export default function Nav() {
 
   return (
     <header className="top">
-      <a className="logo" href="#home" aria-label="Arcangelo">
-        <svg className="lg-i" viewBox="0 0 11 9" shapeRendering="crispEdges" aria-hidden="true">
+      <a className="logo" href="#home" aria-label="Arcangelo, home">
+        <svg className="lg-i" viewBox="0 0 15 13" shapeRendering="crispEdges" aria-hidden="true">
           {PX.map(([x, y], i) => <rect key={i} x={x} y={y} width="1" height="1" />)}
         </svg>
-        <span className="lg-t" data-t="ARCANGELO">ARCANGELO</span>
+        <span className="lg-w"><Word /><Word c="g1" /><Word c="g2" /></span>
       </a>
       <div className="top-r">
         <nav className="nl" aria-label={t.svcH}>

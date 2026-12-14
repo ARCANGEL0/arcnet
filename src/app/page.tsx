@@ -5,8 +5,9 @@ import Hud from "@/components/Hud";
 import Nav from "@/components/Nav";
 import Rv from "@/components/Rv";
 import Board from "@/components/Board";
+import Car from "@/components/Car";
 import CopyMail from "@/components/CopyMail";
-import { CONTACT, PROJECTS, REVIEWS, SERVICES } from "@/lib/data";
+import { CONTACT, REVIEWS, SERVICES } from "@/lib/data";
 import { useT } from "@/lib/lang";
 
 const ext = (u: string) => ({ href: u, target: "_blank", rel: "noopener" });
@@ -80,34 +81,13 @@ export default function Home() {
           </ol>
         </section>
 
-        <section className="work" id="work" data-k="work" data-b="work" data-hold="">
+        <section className="work" id="work" data-k="work" data-b="work">
           <header className="wk-h">
             <span className="ghost" aria-hidden="true">03</span>
             <h2 data-rv="">{t.workH}</h2>
             <p className="p">{t.workSub}</p>
           </header>
-          <ul className="gal">
-            {PROJECTS.map((p, i) => (
-              <li key={p.id} className={`pc br${i === 0 || i === PROJECTS.length - 1 ? " wide" : ""}`}>
-                <div className="pc-img">
-                  {p.img
-                    ? <img src={p.img} alt={`${p.name} ${t.shot}`} loading="lazy" width={1200} height={750} />
-                    : <div className="cover" aria-hidden="true"><b>{p.name}</b><span>{p.dom}</span></div>}
-                </div>
-                <div className="pc-b">
-                  <p className="pc-k"><span className="tag">{t.proj[p.id].kind}</span><span className="sm">{String(i + 1).padStart(2, "0")} / {String(PROJECTS.length).padStart(2, "0")}</span></p>
-                  <h3>{p.name}</h3>
-                  <p className="p">{t.proj[p.id].d}</p>
-                  <p className="pc-f">
-                    <span className="sm">{p.tags.join(" / ")}</span>
-                    <span className="lk">
-                      {p.links.map(([l, u]) => <a key={u} className="btn" {...ext(u)}>{lab(l)} ↗<span className="sr"> {t.newTab}</span></a>)}
-                    </span>
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <Car />
         </section>
 
         <section className="rv" id="reviews" data-k="reviews" data-b="revs" data-hold="">

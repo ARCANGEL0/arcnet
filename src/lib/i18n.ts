@@ -7,7 +7,7 @@ export type Dict = {
   skip: string; role: string; h1a: string; h1b: string; lead: string; scroll: string;
   svcH: string; svcSub: string; stage: string; stack: string;
   stepsH: string; stepsSub: string; step: string;
-  workH: string; workSub: string; shot: string; newTab: string;
+  workH: string; workSub: string; prev: string; next: string; shot: string; newTab: string;
   revH: string; sample: string; sampleNote: string; revN: string;
   ctaA: string; ctaB: string; ctaP: string; email: string; start: string; ready: string;
   copy: string; copied: string; copiedMsg: string; blocked: string;
@@ -36,6 +36,7 @@ const en: Dict = {
   step: "Step",
   workH: "Selected work",
   workSub: "Projects I designed and built, from a Tor chat app to a 3D website.",
+  prev: "Previous project", next: "Next project",
   shot: "screenshot",
   newTab: "(opens in a new tab)",
   revH: "What clients say",
@@ -109,6 +110,7 @@ const pt: Dict = {
   step: "Passo",
   workH: "Trabalho selecionado",
   workSub: "Projetos que desenhei e desenvolvi, de uma app de chat sobre Tor a um site em 3D.",
+  prev: "Projeto anterior", next: "Próximo projeto",
   shot: "captura de ecrã",
   newTab: "(abre num novo separador)",
   revH: "O que dizem os clientes",
@@ -182,6 +184,7 @@ const es: Dict = {
   step: "Paso",
   workH: "Trabajos seleccionados",
   workSub: "Proyectos que diseñé y desarrollé, desde una app de chat sobre Tor hasta una web en 3D.",
+  prev: "Proyecto anterior", next: "Siguiente proyecto",
   shot: "captura de pantalla",
   newTab: "(se abre en una pestaña nueva)",
   revH: "Lo que dicen los clientes",
@@ -255,6 +258,7 @@ const de: Dict = {
   step: "Schritt",
   workH: "Ausgewählte Arbeiten",
   workSub: "Projekte, die ich gestaltet und gebaut habe, von einer Tor-Chat-App bis zu einer 3D-Website.",
+  prev: "Vorheriges Projekt", next: "Nächstes Projekt",
   shot: "Screenshot",
   newTab: "(öffnet in neuem Tab)",
   revH: "Was Kunden sagen",
@@ -328,6 +332,7 @@ const fr: Dict = {
   step: "Étape",
   workH: "Projets choisis",
   workSub: "Des projets que j'ai conçus et développés, d'une app de chat sur Tor à un site en 3D.",
+  prev: "Projet précédent", next: "Projet suivant",
   shot: "capture d'écran",
   newTab: "(s'ouvre dans un nouvel onglet)",
   revH: "Ce qu'en disent les clients",
@@ -401,6 +406,7 @@ const it: Dict = {
   step: "Passo",
   workH: "Lavori selezionati",
   workSub: "Progetti che ho ideato e sviluppato, da un'app di chat su Tor a un sito in 3D.",
+  prev: "Progetto precedente", next: "Progetto successivo",
   shot: "screenshot",
   newTab: "(si apre in una nuova scheda)",
   revH: "Cosa dicono i clienti",
@@ -474,6 +480,7 @@ const el: Dict = {
   step: "Βήμα",
   workH: "Επιλεγμένα έργα",
   workSub: "Έργα που σχεδίασα και ανέπτυξα, από μια εφαρμογή συνομιλίας μέσω Tor μέχρι μια ιστοσελίδα 3D.",
+  prev: "Προηγούμενο έργο", next: "Επόμενο έργο",
   shot: "στιγμιότυπο οθόνης",
   newTab: "(ανοίγει σε νέα καρτέλα)",
   revH: "Τι λένε οι πελάτες",

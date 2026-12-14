@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+import { MeshSurfaceSampler } from "three/examples/jsm/math/MeshSurfaceSampler.js";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { st, sub } from "@/lib/st";
 
@@ -9,7 +10,7 @@ type Th = "light" | "dark";
 type V3 = THREE.Vector3;
 type An = { o: THREE.Object3D; p: V3; t: string; v: string };
 type Sh = { uR: { value: number }; uY0: { value: number }; uY1: { value: number }; uFl: { value: number } };
-type Spec = { o: THREE.Group; sh: Sh; a: An[]; file: string; lore: [string, string]; tick: (t: number) => void; rot: [number, number]; box: V3 };
+type Spec = { o: THREE.Group; sh: Sh; a: An[]; file: string; lore: [string, string]; tick: (t: number) => void; rot: [number, number]; box: V3; ex: { w: THREE.Group; d: V3 }[]; pm: THREE.ShaderMaterial; md: number };
 
 const IDS = ["hero", "s0", "s1", "s2", "s3", "steps", "work", "revs", "contact"];
 const IDX: Record<string, number> = Object.fromEntries(IDS.map((r, i) => [r, i]));
@@ -58,7 +59,7 @@ function kit(fl: boolean) {
     return l;
   };
   const an = (o: THREE.Object3D, p: number[], t: string, v: string) => { a.push({ o, p: v3(p[0], p[1], p[2]), t, v }); };
-  return { sh, g, a, add, wire, an };
+  return { sh, g, a, add, wire, an, em };
 }
 type Kit = ReturnType<typeof kit>;
 
@@ -404,32 +405,94 @@ const MK: [(k: Kit) => (t: number) => void, string, [string, string], [number, n
   [mkDish, "uplink.tx", ["replies within", "one day"], [0.16, -0.6]],
 ];
 
+const ptVs = `attribute float aS;uniform float uR;uniform float uT;uniform float uD;uniform float uPx;varying float vA;
+float h(float n){return fract(sin(n)*43758.5453);}
+void main(){vec3 p=position;float s=aS;
+vec3 rd=normalize(vec3(h(s*91.)-.5,h(s*37.)-.5,h(s*53.)-.5));
+float k=1.-uR;p+=rd*k*k*uD*(.5+h(s*13.)*1.8);
+float dr=step(.962,s);float ph=fract(uT*.06+s*17.);
+p.x+=dr*ph*uD*1.1;p.y+=dr*ph*uD*.06*sin(s*40.);
+vA=(1.-dr*ph)*(.3+.7*h(s*7.));
+gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(p,1.);gl_PointSize=uPx*(1.+dr*.6);}`;
+const ptFs = `uniform float uA;varying float vA;void main(){gl_FragColor=vec4(vec3(.86,.9,1.)*vA*uA,1.);}`;
+
+const triA = (g: THREE.BufferGeometry) => {
+  const p = g.attributes.position, ix = g.index, n = ix ? ix.count : p.count;
+  const a = v3(), b = v3(), c = v3();
+  let s = 0;
+  for (let i = 0; i + 2 < n; i += 3) {
+    a.fromBufferAttribute(p, ix ? ix.getX(i) : i);
+    b.fromBufferAttribute(p, ix ? ix.getX(i + 1) : i + 1);
+    c.fromBufferAttribute(p, ix ? ix.getX(i + 2) : i + 2);
+    s += b.sub(a).cross(c.sub(a)).length() / 2;
+  }
+  return s;
+};
+
+function scan(g: THREE.Group, n: number) {
+  g.updateMatrixWorld(true);
+  const ms: THREE.Mesh[] = [];
+  g.traverse((q) => { if ((q as THREE.Mesh).isMesh) ms.push(q as THREE.Mesh); });
+  const ar = ms.map((m) => triA(m.geometry));
+  const tot = ar.reduce((a, b) => a + b, 0) || 1;
+  const pos: number[] = [], sd: number[] = [];
+  const p = v3();
+  const r = rnd(97);
+  ms.forEach((m, i) => {
+    const c = Math.round((n * ar[i]) / tot);
+    if (c < 1) return;
+    const smp = new MeshSurfaceSampler(m).build();
+    for (let j = 0; j < c; j++) { smp.sample(p); p.applyMatrix4(m.matrixWorld); pos.push(p.x, p.y, p.z); sd.push(r()); }
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("aS", new THREE.Float32BufferAttribute(sd, 1));
+  return geo;
+}
+
 function buildAll(fl: boolean, mob: boolean): Spec[] {
-  return MK.map(([fn, file, lore, rot]) => {
+  return MK.map(([fn, file, lore, rot], si) => {
     const k = kit(fl);
     const tick = fn(k);
     const o = new THREE.Group();
-    o.add(k.g);
     k.g.updateMatrixWorld(true);
     const bb = new THREE.Box3().setFromObject(k.g);
     const c = bb.getCenter(v3());
     const sz = bb.getSize(v3());
+    const md = Math.max(sz.x, sz.y, sz.z);
+    const pg = scan(k.g, mob ? 2600 : 5400);
+    const r = rnd(11 + si * 7);
+    const ex = [...k.g.children].map((ch) => {
+      const cc = new THREE.Box3().setFromObject(ch).getCenter(v3());
+      const w = new THREE.Group();
+      k.g.add(w);
+      w.add(ch);
+      const d = cc.sub(c).multiplyScalar(0.9).add(v3(r() - 0.5, r() - 0.5, r() - 0.5).multiplyScalar(md * 0.22));
+      return { w, d };
+    });
+    const pm = new THREE.ShaderMaterial({ vertexShader: ptVs, fragmentShader: ptFs, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uR: { value: 0 }, uT: { value: 0 }, uD: { value: md * 0.7 }, uPx: { value: 1.5 }, uA: { value: 0.3 } } });
+    k.g.add(new THREE.Points(pg, pm));
     k.g.position.copy(c).multiplyScalar(-1);
-    const s = (mob ? 2.5 : 2.75) / Math.max(sz.x, sz.y, sz.z * 0.85);
+    o.add(k.g);
+    const s = (mob ? 1.95 : 2.6) / Math.max(sz.x, sz.y, sz.z * 0.85);
     o.scale.setScalar(s);
+    const bxs = sz.clone().multiplyScalar(1.14);
+    const bxl = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(bxs.x, bxs.y, bxs.z)), new THREE.ShaderMaterial({ vertexShader: lVs, fragmentShader: lFs, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...k.sh, uO: { value: fl ? 0.34 : 0.3 } } }));
+    o.add(bxl);
     const R = (sz.length() * s) / 2;
-    k.sh.uY0.value = -R; k.sh.uY1.value = R;
+    k.sh.uY0.value = -R * 1.1; k.sh.uY1.value = R * 1.1;
     o.visible = false;
-    return { o, sh: k.sh, a: k.a, file, lore, tick, rot, box: sz.clone().multiplyScalar(0.5) };
+    return { o, sh: k.sh, a: k.a, file, lore, tick, rot, box: bxs.multiplyScalar(0.5), ex, pm, md };
   });
 }
 
 const cf = { current: 0 };
 const vel = { current: 0 };
-const ms = { x: 0, y: 0, tx: 0, ty: 0 };
+const ms = { x: 0, y: 0, tx: 0, ty: 0, px: -1, py: -1 };
+const POS: [number, number][] = [[0.05, 0], [-0.3, 0.05], [0.42, -0.04], [-0.22, 0.08], [0.34, 0], [-0.12, 0.05], [0.38, 0.1], [-0.28, 0], [0.18, 0.06]];
 
-function Specimens({ specs }: { specs: Spec[] }) {
-  const { scene } = useThree();
+function Specimens({ specs, fl, mob }: { specs: Spec[]; fl: boolean; mob: boolean }) {
+  const { scene, gl } = useThree();
   useEffect(() => {
     specs.forEach((s) => scene.add(s.o));
     return () => {
@@ -442,12 +505,27 @@ function Specimens({ specs }: { specs: Spec[] }) {
   useFrame(({ clock }) => {
     const t = st.reduce ? 0 : clock.elapsedTime;
     const f = cl(cf.current, 0, IDS.length - 1);
+    const px = fl ? 1 : 1.5 * gl.getPixelRatio();
     specs.forEach((s, i) => {
-      const r = sm(cl(1 - Math.abs(f - i) * 2.2));
+      const d = f - i;
+      const r = sm(cl(1 - Math.abs(d) * 2.2));
       s.o.visible = r > 0.001;
       if (!s.o.visible) return;
       s.sh.uR.value = r;
-      s.o.rotation.set(s.rot[0] + ms.y * 0.12, s.rot[1] + Math.sin(t * 0.22 + i) * 0.28 + ms.x * 0.35, 0);
+      const [px0, py0] = POS[i];
+      const mv = st.reduce ? 0 : 1;
+      s.o.position.set(mob ? 0 : px0 - d * 1.8 * mv, (mob ? 0 : py0) + d * 0.7 * mv + Math.sin(t * 0.5 + i) * 0.04, 0);
+      s.o.rotation.set(
+        s.rot[0] + Math.sin(t * 0.13 + i * 2) * 0.08 + ms.y * 0.12,
+        s.rot[1] + Math.sin(t * 0.19 + i) * 0.5 + d * 2.2 * mv + ms.x * 0.35,
+        Math.sin(t * 0.11 + i) * 0.04,
+      );
+      const pulse = Math.pow(Math.max(0, Math.sin(t * 0.42 + i * 1.3)), 6) * 0.2;
+      const e = Math.pow(1 - r, 1.5) * 1.1 * mv + pulse * mv;
+      s.ex.forEach(({ w, d: dv }) => w.position.copy(dv).multiplyScalar(e));
+      const u = s.pm.uniforms;
+      u.uR.value = r; u.uT.value = t; u.uPx.value = px;
+      u.uA.value = fl ? (1 - r) * 0.9 + 0.04 : 0.26 + (1 - r) * 1.1;
       s.tick(t);
     });
   });
@@ -458,9 +536,11 @@ function Rig({ mob }: { mob: boolean }) {
   const { camera, size } = useThree();
   const pf = useRef(0);
   useEffect(() => {
-    const mv = (e: PointerEvent) => { ms.tx = e.clientX / innerWidth - 0.5; ms.ty = e.clientY / innerHeight - 0.5; };
+    const mv = (e: PointerEvent) => { ms.tx = e.clientX / innerWidth - 0.5; ms.ty = e.clientY / innerHeight - 0.5; ms.px = e.clientX; ms.py = e.clientY; };
+    const out = () => { ms.px = ms.py = -1; };
     addEventListener("pointermove", mv);
-    return () => removeEventListener("pointermove", mv);
+    document.addEventListener("pointerleave", out);
+    return () => { removeEventListener("pointermove", mv); document.removeEventListener("pointerleave", out); };
   }, []);
   useFrame((_, dt) => {
     const bs = st.bs;
@@ -486,23 +566,30 @@ function Rig({ mob }: { mob: boolean }) {
 }
 
 const pVs = `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
-const pFs = `uniform sampler2D tD;uniform vec2 uRes;uniform float uFl;uniform float uS;uniform float uT;uniform float uN;varying vec2 vUv;
+const pFs = `uniform sampler2D tD;uniform vec2 uRes;uniform float uFl;uniform float uS;uniform float uT;uniform float uN;uniform float uG;varying vec2 vUv;
 float h(float n){return fract(sin(n)*43758.5453);}
 float h2(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float bay(vec2 p){int x=int(mod(p.x,4.)),y=int(mod(p.y,4.));int i=x+y*4;float m[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);return (m[i]+.5)/16.;}
 void main(){vec2 uv=vUv;float band=floor(uv.y*30.+floor(uT*16.)*7.);float gg=step(.84,h(band))*uS;uv.x+=(h(band+3.)-.5)*.05*gg;
+float tk=floor(uT*12.);vec2 cell=floor(vUv*vec2(16.,10.));float hc=h2(cell+tk*1.7);
+float on=step(1.-uG*.2,hc);uv+=on*(vec2(h2(cell+3.1+tk),h2(cell+7.3+tk))-.5)*vec2(.1,.04);
+float row=floor(vUv.y*uRes.y/(3.+uFl*2.));float hs=h(row*.37+tk*3.1);float sr=step(1.-uG*.06,hs);
+uv.x=mix(uv.x,floor(uv.x*5.)/5.+.1,sr);
 float o=uS*.01;vec3 c=vec3(texture2D(tD,uv+vec2(o,0.)).r,texture2D(tD,uv).g,texture2D(tD,uv-vec2(o,0.)).b);
 if(uFl>.5){float l=dot(c,vec3(.333));l=smoothstep(.2,.5,l);c=mix(vec3(0.),vec3(1.,.549,.18),step(bay(floor(vUv*uRes)),l));gl_FragColor=vec4(c,1.);return;}
 vec3 b=vec3(0.);for(int i=0;i<16;i++){float fi=float(i);if(fi>=uN)break;float a=fi*2.39996;float rr=16.*sqrt((fi+.5)/uN);b+=texture2D(tD,uv+vec2(cos(a),sin(a))*rr/uRes).rgb;}b/=uN;
 c=c+b*.6;c=c/(1.+c*.35);
+float bl=step(.988,hc)*step(.45,uG)*step(.05,dot(c,vec3(.33)));c=mix(c,vec3(.1,.16,1.)*(.35+dot(c,vec3(.6))),bl*.85);
 vec2 d=vUv-.5;c*=1.-.42*pow(clamp(length(d)*1.4,0.,1.),2.);c+=(h2(vUv*uRes+fract(uT*7.)*91.)-.5)*.06;c+=vec3(.036,.036,.038);
 gl_FragColor=vec4(c,1.);}`;
+
+const gz = { on: 0, end: 0, nx: 3 };
 
 function Post({ fl, mob }: { fl: boolean; mob: boolean }) {
   const { gl, size, scene, camera } = useThree();
   const rt = useMemo(() => new THREE.WebGLRenderTarget(4, 4, { samples: fl ? 0 : 4, type: THREE.HalfFloatType }), [fl]);
   const q = useMemo(() => {
-    const m = new THREE.ShaderMaterial({ vertexShader: pVs, fragmentShader: pFs, depthTest: false, depthWrite: false, uniforms: { tD: { value: rt.texture }, uRes: { value: new THREE.Vector2() }, uFl: { value: fl ? 1 : 0 }, uS: { value: 0 }, uT: { value: 0 }, uN: { value: mob ? 8 : 16 } } });
+    const m = new THREE.ShaderMaterial({ vertexShader: pVs, fragmentShader: pFs, depthTest: false, depthWrite: false, uniforms: { tD: { value: rt.texture }, uRes: { value: new THREE.Vector2() }, uFl: { value: fl ? 1 : 0 }, uS: { value: 0 }, uT: { value: 0 }, uN: { value: mob ? 8 : 16 }, uG: { value: 0 } } });
     const s = new THREE.Scene();
     s.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m));
     return { s, m, c: new THREE.Camera() };
@@ -516,10 +603,16 @@ function Post({ fl, mob }: { fl: boolean; mob: boolean }) {
       rt.setSize(w, h);
       rt.texture.minFilter = rt.texture.magFilter = fl ? THREE.NearestFilter : THREE.LinearFilter;
     }
+    const t = clock.elapsedTime;
+    if (t > gz.nx) { gz.end = t + 0.12 + Math.random() * 0.22; gz.nx = t + 2.6 + Math.random() * 4.5; gz.on = 0.6 + Math.random() * 0.4; }
+    const f = cl(cf.current, 0, IDS.length - 1);
+    const tr = 1 - sm(cl(1 - Math.abs(f - Math.round(f)) * 2.6));
+    const g = st.reduce ? 0 : Math.max(t < gz.end ? gz.on : 0, tr * 0.9) * (fl ? 0.5 : 1);
     const u = q.m.uniforms;
     u.uRes.value.set(w, h);
     u.uS.value = mob || st.reduce || fl ? 0 : cl((vel.current - 0.5) * 0.8);
-    u.uT.value = clock.elapsedTime;
+    u.uT.value = t;
+    u.uG.value = g;
     gl.setRenderTarget(rt);
     gl.render(scene, camera);
     gl.setRenderTarget(null);
@@ -537,16 +630,22 @@ const scr = (s: string, p: number, seed: number) => {
   for (let i = n; i < s.length; i++) o += s[i] === " " ? " " : GL[Math.floor(Math.abs(Math.sin(seed * 13.1 + i * 7.7)) * GL.length)];
   return o;
 };
+const hs = (a: number, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+const dig = (a: number, b: number, n = 6) => String(Math.floor(hs(a, b) * Math.pow(10, n))).padStart(n, "0");
 
-type Lay = { t0: number; idx: number; w: number; h: number; L: { x: number; y: number }[]; num: { a: number; v: string }[]; hub: { a: number; v: string; to: number[] }[]; net: [number, number][] };
+type Lay = { t0: number; idx: number; w: number; h: number; L: { x: number; y: number }[]; num: { a: number; v: string }[]; hub: { a: number; v: string; to: number[] }[]; net: [number, number][]; fl2: number[] };
+type Nd = { x: number; y: number; vx: number; vy: number; k: number; s: number; ph: number };
+type Pk = { a: number; b: number; p: number; v: number };
 
 function Ann({ th, mob, cv, specs, fr }: { th: Th; mob: boolean; cv: React.RefObject<HTMLCanvasElement | null>; specs: Spec[]; fr: number }) {
-  const { size } = useThree();
+  const { size, gl } = useThree();
   const tmp = useMemo(() => new THREE.Vector3(), []);
   const fonts = useMemo(() => { void fr; void th; return { s: fam("--fs", "monospace"), m: fam("--fm", "monospace") }; }, [th, fr]);
   const lay = useRef<Lay | null>(null);
+  const bg = useRef<{ w: number; h: number; n: Nd[]; pk: Pk[] } | null>(null);
+  const lt = useRef(0);
   const fl = th === "dark";
-  useEffect(() => { lay.current = null; }, [specs]);
+  useEffect(() => { lay.current = null; bg.current = null; }, [specs]);
   useFrame(({ camera, clock }) => {
     const c = cv.current;
     if (!c) return;
@@ -557,98 +656,213 @@ function Ann({ th, mob, cv, specs, fr }: { th: Th; mob: boolean; cv: React.RefOb
     const x = c.getContext("2d")!;
     x.setTransform(dpr, 0, 0, dpr, 0, 0);
     x.clearRect(0, 0, W, H);
+    const t = clock.elapsedTime;
+    const dt = Math.min(0.1, Math.max(0, t - lt.current));
+    lt.current = t;
+    const mv = st.reduce ? 0 : 1;
+    const ink = fl ? "#ff8c2e" : "#f0f1f2";
+    const dim = fl ? "#b0581a" : "#8a8c8e";
+    const blue = fl ? "#ff8c2e" : "#2a3bff";
+    const fs = fonts.s, fm = fonts.m;
+    const txz = mob ? 0 : W * 0.44;
+    const za = (px: number) => (px < txz ? 0.4 : 1);
     const f = cl(cf.current, 0, IDS.length - 1);
     const ai = Math.round(f);
     const S = specs[ai];
     const w = sm(cl(1 - Math.abs(f - ai) * 2.6));
-    if (!S || w < 0.02 || !S.o.visible) return;
-    const t = clock.elapsedTime;
-    S.o.updateMatrixWorld(true);
-    const pj = (o: THREE.Object3D, p: V3) => { tmp.copy(p); o.localToWorld(tmp); tmp.project(camera); return [(tmp.x * 0.5 + 0.5) * W, (-tmp.y * 0.5 + 0.5) * H] as [number, number]; };
-    let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9;
-    const bx = S.box;
-    const inner = S.o.children[0];
-    const cc = inner.position.clone().multiplyScalar(-1);
-    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
-      const [px, py] = pj(inner, v3(cc.x + sx * bx.x, cc.y + sy * bx.y, cc.z + sz * bx.z));
-      X0 = Math.min(X0, px); X1 = Math.max(X1, px); Y0 = Math.min(Y0, py); Y1 = Math.max(Y1, py);
+    const A: [number, number][] = [];
+    if (S && w > 0.02 && S.o.visible) {
+      S.o.updateMatrixWorld(true);
+      for (const a of S.a) { tmp.copy(a.p); a.o.localToWorld(tmp); tmp.project(camera); A.push([(tmp.x * 0.5 + 0.5) * W, (-tmp.y * 0.5 + 0.5) * H]); }
     }
-    const pad = 22;
-    X0 -= pad; Y0 -= pad; X1 += pad; Y1 += pad;
-    X0 = Math.max(X0, mob ? 8 : W * 0.44); X1 = Math.min(X1, W - 8); Y0 = Math.max(Y0, mob ? 70 : 84); Y1 = Math.min(Y1, mob ? H * 0.62 : H - 30);
+
+    if (!bg.current || bg.current.w !== W || bg.current.h !== H) {
+      const r = rnd(5);
+      const n = fl ? (mob ? 9 : 18) : mob ? 16 : 40;
+      const nd: Nd[] = Array.from({ length: n }, (_, i) => ({ x: r() * W, y: r() * H, vx: (r() - 0.5) * 14, vy: (r() - 0.5) * 8, k: i % 9 === 0 ? 2 : r() < 0.3 ? 1 : r() < 0.55 ? 3 : 0, s: 5 + r() * 10, ph: r() * 6 }));
+      bg.current = { w: W, h: H, n: nd, pk: Array.from({ length: fl ? 3 : 7 }, () => ({ a: Math.floor(r() * n), b: 0, p: 1, v: 0.6 + r() })) };
+    }
+    const B = bg.current;
+    const oy = -f * H * 0.22;
+    const P = B.n.map((n) => {
+      n.x += n.vx * dt * mv; n.y += n.vy * dt * mv;
+      if (n.x < -20) n.x += W + 40; if (n.x > W + 20) n.x -= W + 40;
+      if (n.y < -20) n.y += H + 40; if (n.y > H + 20) n.y -= H + 40;
+      const yy = ((((n.y + oy) % (H + 40)) + H + 40) % (H + 40)) - 20;
+      return [n.x + Math.sin(t * 0.4 + n.ph) * 6 * mv, yy] as [number, number];
+    });
+    const lim = mob ? 150 : 240;
+    const near = P.map((p, i) => P.map((q, j) => [j, Math.hypot(p[0] - q[0], p[1] - q[1])] as [number, number]).filter(([j, dd]) => j !== i && dd < lim).sort((a, b) => a[1] - b[1]).slice(0, 2));
+    x.lineWidth = 1;
+    x.strokeStyle = ink; x.fillStyle = ink;
+    near.forEach((nn, i) => nn.forEach(([j, dd]) => {
+      if (j < i && near[j].some(([q]) => q === i)) return;
+      x.globalAlpha = (fl ? 0.3 : 0.24) * (1 - dd / lim * 0.6) * Math.min(za(P[i][0]), za(P[j][0]));
+      x.beginPath(); x.moveTo(P[i][0], P[i][1]); x.lineTo(P[j][0], P[j][1]); x.stroke();
+    }));
+    B.pk.forEach((k) => {
+      if (k.p >= 1) { k.a = Math.floor(Math.random() * P.length); const nn = near[k.a]; if (!nn.length) return; k.b = nn[Math.floor(Math.random() * nn.length)][0]; k.p = 0; }
+      k.p = Math.min(1, k.p + dt * k.v * mv);
+      const a = P[k.a], b = P[k.b];
+      if (!a || !b) return;
+      x.globalAlpha = 0.85 * za(a[0]);
+      x.fillRect(a[0] + (b[0] - a[0]) * k.p - 1.5, a[1] + (b[1] - a[1]) * k.p - 1.5, 3, 3);
+    });
+    if (A.length && !fl) {
+      const used = new Set<number>();
+      A.forEach((q, ii) => {
+        if (ii > 3) return;
+        let bi = -1, bd = 1e9;
+        P.forEach((p, j) => { if (used.has(j)) return; const dd = Math.hypot(p[0] - q[0], p[1] - q[1]); if (dd < bd) { bd = dd; bi = j; } });
+        if (bi < 0) return;
+        used.add(bi);
+        x.globalAlpha = 0.22 * w * za(P[bi][0]);
+        x.beginPath(); x.moveTo(P[bi][0], P[bi][1]); x.lineTo(q[0], q[1]); x.stroke();
+      });
+    }
+    if (!mob && ms.px >= 0) {
+      const cp: [number, number] = [ms.px, ms.py];
+      P.map((p, j) => [j, Math.hypot(p[0] - cp[0], p[1] - cp[1])] as [number, number]).sort((a, b) => a[1] - b[1]).slice(0, 3).forEach(([j, dd]) => {
+        if (dd > 320) return;
+        x.globalAlpha = 0.35 * (1 - dd / 320);
+        x.beginPath(); x.moveTo(cp[0], cp[1]); x.lineTo(P[j][0], P[j][1]); x.stroke();
+      });
+      x.globalAlpha = 0.7;
+      x.strokeRect(cp[0] - 4.5, cp[1] - 4.5, 9, 9);
+      x.font = fl ? `400 11px ${fs}` : `500 10px ${fm}`;
+      x.fillText(`[${Math.round(cp[0])},${Math.round(H - cp[1])}]`, cp[0] + 9, cp[1] - 8);
+    }
+    const src = gl.domElement;
+    const gdp = gl.getPixelRatio();
+    B.n.forEach((n, i) => {
+      const [px, py] = P[i];
+      const a = za(px) * (0.6 + 0.4 * Math.sin(t * 1.3 + n.ph));
+      x.globalAlpha = a;
+      if (n.k === 0) { x.beginPath(); x.arc(px, py, 2, 0, TAU); x.stroke(); }
+      else if (n.k === 1) { const s = Math.round(n.s); x.strokeRect(Math.round(px - s / 2) + 0.5, Math.round(py - s / 2) + 0.5, s, s); }
+      else if (n.k === 2) {
+        const s = Math.round(n.s + 8);
+        if (A.length && !fl) {
+          const q = A[i % A.length];
+          const sw = 46 * gdp;
+          try { x.globalAlpha = a * w; x.drawImage(src, q[0] * gdp - sw / 2, q[1] * gdp - sw / 2, sw, sw, px - s / 2, py - s / 2, s, s); } catch {}
+        }
+        x.globalAlpha = a;
+        x.strokeRect(Math.round(px - s / 2) + 0.5, Math.round(py - s / 2) + 0.5, s, s);
+      } else {
+        x.fillRect(Math.round(px) - 1, Math.round(py) - 1, 3, 3);
+        x.globalAlpha = a * 0.75;
+        x.font = fl ? `400 11px ${fs}` : `500 10px ${fm}`;
+        x.fillText(`[${Math.round(px * 0.5 + 120)},${Math.round((H - py) * 1.3 + 400)}]`, px + 6, py - 5);
+      }
+    });
+
+    if (!S || w < 0.02 || !A.length) { x.globalAlpha = 1; return; }
+    const bx = S.box;
+    const C: [number, number][] = [];
+    let X0 = 1e9, Y0 = 1e9, X1 = -1e9, Y1 = -1e9;
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+      tmp.set(sx * bx.x, sy * bx.y, sz * bx.z); S.o.localToWorld(tmp); tmp.project(camera);
+      const p: [number, number] = [(tmp.x * 0.5 + 0.5) * W, (-tmp.y * 0.5 + 0.5) * H];
+      C.push(p);
+      X0 = Math.min(X0, p[0]); X1 = Math.max(X1, p[0]); Y0 = Math.min(Y0, p[1]); Y1 = Math.max(Y1, p[1]);
+    }
     const ocx = (X0 + X1) / 2, ocy = (Y0 + Y1) / 2;
-    const A = S.a.map((a) => pj(a.o, a.p));
-    const maxT = fl ? (mob ? 3 : 5) : mob ? 4 : S.a.length;
+    const maxT = fl ? (mob ? 3 : 4) : mob ? 4 : 5;
     if (!lay.current || lay.current.idx !== ai || lay.current.w !== W || lay.current.h !== H) {
       const r = rnd(31 + ai * 17);
       const L = A.slice(0, maxT).map(([sx, sy]) => {
         let dx = sx - ocx, dy = sy - ocy;
         const dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
-        const R = (mob ? 60 : 110) + r() * (mob ? 30 : 70);
+        const R = (mob ? 60 : 120) + r() * (mob ? 30 : 70);
         return { x: sx + dx * R * 1.2 - ocx, y: sy + dy * R * 0.8 - ocy };
       });
-      const minX = (mob ? 6 : W * 0.46) - ocx, maxX = W - 140 - ocx, minY = (mob ? 175 : 86) - ocy, maxY = (mob ? H * 0.56 : H - 60) - ocy;
+      const minX = (mob ? 6 : W * 0.46) - ocx, maxX = W - 150 - ocx, minY = (mob ? 175 : 90) - ocy, maxY = (mob ? H * 0.56 : H - 110) - ocy;
       for (let it = 0; it < 60; it++) for (let i = 0; i < L.length; i++) {
         const a = L[i];
         a.x = Math.min(maxX, Math.max(minX, a.x)); a.y = Math.min(maxY, Math.max(minY, a.y));
         for (let j = 0; j < L.length; j++) { if (i === j) continue; const b = L[j]; if (Math.abs(a.x - b.x) < 120 && Math.abs(a.y - b.y) < 40) a.y += a.y < b.y ? -3 : 3; }
       }
-      const nn = mob ? 2 : 5;
-      const num = Array.from({ length: fl ? 0 : nn }, () => ({ a: Math.floor(r() * A.length), v: ((r() - 0.5) * 320).toFixed(r() > 0.5 ? 4 : 3) }));
-      const hub = fl || mob ? [] : Array.from({ length: 2 }, () => ({ a: Math.floor(r() * A.length), v: `${Math.floor(r() * 2400)}.${Math.floor(100 + r() * 899)}.${Math.floor(100 + r() * 899)}`, to: Array.from({ length: 3 }, () => Math.floor(r() * A.length)) }));
+      const num = Array.from({ length: fl || mob ? 0 : 3 }, () => ({ a: Math.floor(r() * A.length), v: ((r() - 0.5) * 320).toFixed(r() > 0.5 ? 4 : 3) }));
+      const hub = fl || mob ? [] : [{ a: Math.floor(r() * A.length), v: `${Math.floor(r() * 2400)}.${Math.floor(100 + r() * 899)}.${Math.floor(100 + r() * 899)}`, to: Array.from({ length: 3 }, () => Math.floor(r() * A.length)) }];
       const net: [number, number][] = [];
-      if (!fl) for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) if (r() > 0.6) net.push([i, j]);
-      lay.current = { t0: t, idx: ai, w: W, h: H, L, num, hub, net };
+      for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) if (r() > (fl ? 0.8 : 0.55)) net.push([i, j]);
+      const fl2 = [Math.floor(r() * A.length), Math.floor(r() * A.length)];
+      lay.current = { t0: t, idx: ai, w: W, h: H, L, num, hub, net, fl2 };
     }
     const Ly = lay.current;
     const dt0 = t - Ly.t0;
     const pd = (k: number) => cl(dt0 * 1.8 - k * 0.12);
-    const ink = fl ? "#ff8c2e" : "#f0f1f2";
-    const dim = fl ? "#b0581a" : "#8a8c8e";
-    const fs = fonts.s, fm = fonts.m;
+    const id = (i: number) => String(572000 + ai * 1371 + i * 13 + Math.floor(hs(i, ai) * 9));
     x.lineWidth = 1;
     x.strokeStyle = ink; x.fillStyle = ink;
-    x.textBaseline = "alphabetic";
+
+    Ly.net.forEach(([i, j], k) => {
+      x.globalAlpha = (fl ? 0.5 : 0.42) * w;
+      x.beginPath(); x.moveTo(A[i][0], A[i][1]);
+      if (k % 4 === 0) { const mx = (A[i][0] + A[j][0]) / 2 + 40, my = (A[i][1] + A[j][1]) / 2 - 30; x.quadraticCurveTo(mx, my, A[j][0], A[j][1]); }
+      else x.lineTo(A[j][0], A[j][1]);
+      x.stroke();
+    });
+    const bot = [...C].sort((a, b) => b[1] - a[1]).slice(0, 2);
+    Ly.fl2.forEach((ix, k) => {
+      const q = A[ix], b = bot[k];
+      if (!q || !b) return;
+      x.globalAlpha = 0.5 * w;
+      x.beginPath(); x.moveTo(q[0], q[1]); x.lineTo(b[0], b[1]); x.stroke();
+      x.globalAlpha = w;
+      x.fillStyle = blue; x.beginPath(); x.ellipse(b[0], b[1], 5, 3.5, 0, 0, TAU); x.fill();
+      x.fillStyle = ink;
+      x.font = fl ? `400 11px ${fs}` : `500 12px ${fm}`;
+      x.fillText(scr(id(40 + k), pd(k + 3), k), b[0] + 8, b[1] + 4);
+    });
+
     if (!fl) {
-      x.globalAlpha = 0.28 * w;
-      Ly.net.forEach(([i, j]) => { x.beginPath(); x.moveTo(A[i][0], A[i][1]); x.lineTo(A[j][0], A[j][1]); x.stroke(); });
       Ly.hub.forEach((hb, k) => {
         const [hx, hy] = A[hb.a];
-        const p = cl(w * 1.6 - 0.4 - k * 0.1);
-        x.globalAlpha = 0.45 * p;
+        x.globalAlpha = 0.4 * w;
         hb.to.forEach((q) => { x.beginPath(); x.moveTo(hx, hy); x.lineTo(A[q][0], A[q][1]); x.stroke(); });
-        x.globalAlpha = p;
-        x.beginPath(); x.arc(hx, hy, 3, 0, TAU); x.stroke();
+        x.globalAlpha = w;
         x.font = `700 13px ${fm}`;
-        x.fillText(scr(hb.v, pd(k + 2), k + ai), hx + 8, hy - 6);
+        x.fillText(scr(hb.v, pd(k + 2), k + ai), hx + 10, hy - 8);
       });
       Ly.num.forEach((n, k) => {
         const [sx, sy] = A[n.a];
-        const p = cl(w * 1.8 - 0.6 - k * 0.08);
-        if (p <= 0) return;
         const ang = (k / Ly.num.length) * TAU + ai;
         const lx = Math.min(W - 70, Math.max(mob ? 10 : W * 0.46, sx + Math.cos(ang) * 70)), ly = sy + Math.sin(ang) * 46;
-        x.globalAlpha = 0.6 * p;
+        x.globalAlpha = 0.55 * w;
         x.beginPath(); x.moveTo(sx, sy); x.lineTo(lx, ly); x.stroke();
-        x.globalAlpha = p;
+        x.globalAlpha = w;
         x.font = `500 10px ${fm}`;
         const tw = x.measureText(n.v).width + 10;
-        if (k === 3) { x.fillStyle = "rgba(140,140,140,.28)"; x.fillRect(lx - tw / 2, ly - 9, tw + 12, 17); x.strokeRect(lx - tw / 2 + 0.5, ly - 8.5, tw + 12, 17); x.fillStyle = ink; }
+        if (k === 2) { x.fillStyle = "rgba(140,140,140,.28)"; x.fillRect(lx - tw / 2, ly - 9, tw + 12, 17); x.strokeRect(lx - tw / 2 + 0.5, ly - 8.5, tw + 12, 17); x.fillStyle = ink; }
         else { x.strokeRect(Math.round(lx - tw / 2) + 0.5, Math.round(ly - 9) + 0.5, tw, 16); x.fillText(scr(n.v, pd(k + 1), k), lx - tw / 2 + 5, ly + 3); }
       });
     }
+
+    const foc = Math.floor(t / 2.2) % A.length;
+    A.forEach(([sx, sy], i) => {
+      const big = i === foc || i === (foc + 3) % A.length;
+      const rr = big ? 6 + 3 * Math.sin(t * 2.4 + i) : 3;
+      x.globalAlpha = w;
+      x.fillStyle = blue;
+      if (fl) x.fillRect(Math.round(sx - rr / 2), Math.round(sy - rr / 2), Math.round(rr), Math.round(rr));
+      else { x.beginPath(); x.ellipse(sx, sy, rr * 0.62, rr, 0.2, 0, TAU); x.fill(); }
+      x.fillStyle = ink;
+      if ((i >= maxT && !mob) || big) {
+        x.font = fl ? `400 11px ${fs}` : `500 12px ${fm}`;
+        x.fillText(scr(id(i), pd(i), i), sx + 8, sy + 4);
+      }
+    });
+
     S.a.slice(0, maxT).forEach((a, i) => {
       const [sx, sy] = A[i];
-      const p = cl(w * 1.7 - 0.5 - i * 0.07);
-      if (p <= 0) return;
       const l = Ly.L[i];
       const lx = ocx + l.x, ly = ocy + l.y;
-      x.globalAlpha = p;
-      x.beginPath(); x.arc(sx, sy, fl ? 3 : 2.5, 0, TAU); if (fl) x.fill(); else x.stroke();
-      x.globalAlpha = (fl ? 1 : 0.75) * p;
+      x.globalAlpha = (fl ? 1 : 0.75) * w;
       x.lineWidth = fl ? 2 : 1;
       x.beginPath(); x.moveTo(sx, sy); x.lineTo(lx, ly); x.stroke();
-      x.globalAlpha = p;
+      x.globalAlpha = w;
       x.font = fl ? `400 12px ${fs}` : `500 11px ${fm}`;
       const t1 = scr(a.t, pd(i), i), t2 = scr(a.v, pd(i + 1), i + 9);
       const bw = Math.max(x.measureText(t1).width, x.measureText(t2).width) + 16;
@@ -662,27 +876,60 @@ function Ann({ th, mob, cv, specs, fr }: { th: Th; mob: boolean; cv: React.RefOb
       x.fillStyle = dim; x.fillText(t2, bxx + 8, byy + (fl ? 29 : 27));
       x.fillStyle = ink;
     });
+
+    if (!mob) {
+      x.globalAlpha = 0.75 * w;
+      x.font = fl ? `400 11px ${fs}` : `500 10px ${fm}`;
+      const hx = Math.max(txz + 10, X0 - 40), hy = Math.max(96, Y0 - 40);
+      if (!fl) for (let k = 0; k < 6; k++) x.fillText(dig(k + ai * 7, Math.floor(t * 2.5 + k * 0.37)).slice(0, 6 + (k % 2)), hx, hy + k * 15);
+      const rx = Math.min(W - 70, X1 + 10);
+      for (let k = 0; k < 4; k++) {
+        const ty = Y1 - 150 + k * (k === 3 ? 46 : 42);
+        x.beginPath(); x.moveTo(rx, ty - 7); x.lineTo(rx + 5, ty - 4); x.lineTo(rx, ty - 1); x.fill();
+        x.fillText(dig(ai + 20, k + (k === 3 ? 2 : 0)), rx + 10, ty);
+      }
+      if (ai < 5) {
+      const wy = Math.min(H - 70, Y1 + 14), wx0 = Math.max(txz + 10, X0), wx1 = Math.min(W - 80, X1), wh = 34;
+      x.globalAlpha = 0.55 * w;
+      x.strokeRect(Math.round(wx0) + 0.5, Math.round(wy) + 0.5, Math.round(wx1 - wx0), wh);
+      x.fillRect(wx0 + 8, wy + 11, 14, 12);
+      x.globalAlpha = 0.85 * w;
+      x.beginPath();
+      for (let px = wx0 + 34; px < wx1 - 8; px += 2) {
+        const u = px * 0.09 + t * 7;
+        const env = 0.35 + 0.65 * Math.abs(Math.sin(px * 0.013 + t * 0.9));
+        const yy = wy + wh / 2 + Math.sin(u) * Math.sin(u * 0.37 + t) * (wh * 0.34) * env;
+        if (px === wx0 + 34) x.moveTo(px, yy); else x.lineTo(px, yy);
+      }
+      x.stroke();
+      x.globalAlpha = 0.7 * w;
+      for (let k = 0; k < 4; k++) {
+        const px = wx0 + ((wx1 - wx0) * (k + 0.5)) / 4;
+        x.beginPath(); x.moveTo(px, wy + wh); x.lineTo(px, wy + wh + 5); x.stroke();
+        x.fillText(id(60 + k), px - 18, wy + wh + 17);
+      }
+      }
+    }
+
     x.globalAlpha = w;
-    x.lineWidth = fl ? 2 : 1;
-    const Lb = 16;
-    x.beginPath();
-    for (const [px, py, sx, sy] of [[X0, Y0, 1, 1], [X1, Y0, -1, 1], [X0, Y1, 1, -1], [X1, Y1, -1, -1]]) { x.moveTo(px, py + Lb * sy); x.lineTo(px, py); x.lineTo(px + Lb * sx, py); }
-    x.stroke();
-    const tx = mob ? X0 + 6 : Math.min(W - 200, X1 + 18), ty = mob ? Y1 + 26 : Math.min(H - 190, Y1 - 92);
-    if (!mob) { x.beginPath(); x.moveTo(tx, ty - 24); x.lineTo(tx + 34, ty - 24); x.stroke(); }
-    x.font = fl ? `400 15px ${fs}` : `500 16px ${fm}`;
-    if (!mob) x.fillText(scr(`object (${ai + 1})`, pd(0), ai), tx, ty);
-    x.fillStyle = dim; x.font = fl ? `400 12px ${fs}` : `500 13px ${fm}`;
-    if (!mob) [S.file, S.lore[0], S.lore[1]].forEach((s, k) => x.fillText(scr(s, pd(k + 1), k + ai), tx, ty + 26 + k * 19));
+    if (!mob) {
+      const tx = Math.min(W - 200, X1 + 18), ty = Math.max(120, Y0 + 50);
+      x.beginPath(); x.moveTo(tx, ty - 24); x.lineTo(tx + 34, ty - 24); x.stroke();
+      x.font = fl ? `400 15px ${fs}` : `500 16px ${fm}`;
+      x.fillText(scr(`object (${ai + 1})`, pd(0), ai), tx, ty);
+      x.fillStyle = dim; x.font = fl ? `400 12px ${fs}` : `500 13px ${fm}`;
+      [S.file, S.lore[0], S.lore[1]].forEach((s, k) => x.fillText(scr(s, pd(k + 1), k + ai), tx, ty + 26 + k * 19));
+      x.fillStyle = ink;
+    }
     if (!fl && !mob) {
       x.font = `500 11px ${fm}`;
       const r = rnd(7 + ai);
       const tick = Math.floor(t * 5);
-      x.fillStyle = ink;
-      x.globalAlpha = 0.5 * w;
-      for (let gy = Y0 + 10; gy < Y1 - 10; gy += 13) for (let gx = X0 - 64; gx < X0 + 6; gx += 8) {
+      x.globalAlpha = 0.45 * w;
+      const ax = Math.max(txz + 70, X0 - 10);
+      for (let gy = Y0 + 10; gy < Y1 - 10; gy += 13) for (let gx = ax - 64; gx < ax + 6; gx += 8) {
         const v = r();
-        const k = Math.floor(Math.max(0, v * 1.6 - (Math.abs(gy - ocy) / (Y1 - Y0)) * 1.8 - (X0 + 6 - gx) / 80) * 8);
+        const k = Math.floor(Math.max(0, v * 1.6 - (Math.abs(gy - ocy) / (Y1 - Y0)) * 1.8 - (ax + 6 - gx) / 80) * 8);
         if (k <= 0) continue;
         const fk = (gx * 7 + gy * 13 + tick) % 23 === 0 ? 1 : 0;
         x.fillText(" .:-=+*#%"[Math.min(8, k + fk)], gx, gy);
@@ -715,7 +962,7 @@ function Scene({ th, mob, cv, fr }: { th: Th; mob: boolean; cv: React.RefObject<
   }, [fl, scene, invalidate]);
   return (
     <>
-      <Specimens specs={specs} />
+      <Specimens specs={specs} fl={fl} mob={mob} />
       <Rig mob={mob} />
       <Post fl={fl} mob={mob} />
       <Ann th={th} mob={mob} cv={cv} specs={specs} fr={fr} />
