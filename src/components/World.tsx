@@ -1,224 +1,372 @@
 "use client";
-import { useEffect, useMemo, useRef } from "react";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import { st, sub } from "@/lib/st";
 
-const PX = 3;
+type Th = "light" | "dark";
+type V3 = [number, number, number];
 
-const vs = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
-const fs = `
-uniform sampler2D tex;
-uniform vec2 res;
-uniform vec3 ink;
-varying vec2 vUv;
-float bayer(vec2 p){
-  int x = int(mod(p.x, 4.)), y = int(mod(p.y, 4.));
-  int i = x + y * 4;
-  float m[16];
-  m[0]=0.;m[1]=8.;m[2]=2.;m[3]=10.;m[4]=12.;m[5]=4.;m[6]=14.;m[7]=6.;m[8]=3.;m[9]=11.;m[10]=1.;m[11]=9.;m[12]=15.;m[13]=7.;m[14]=13.;m[15]=5.;
-  for (int k = 0; k < 16; k++) if (k == i) return (m[k] + .5) / 16.;
-  return .5;
-}
-void main(){
-  vec4 c = texture2D(tex, vUv);
-  if (c.a < .02) discard;
-  float l = dot(c.rgb, vec3(.299, .587, .114)) * c.a * 1.15;
-  if (step(bayer(floor(vUv * res)), l) < .5) discard;
-  gl_FragColor = vec4(ink, 1.);
-}`;
+const W = 2.2, H = 5.2, D = 0.44, NX = 7, NY = 16, MID = 2.7;
+const BG = { light: "#ECECEC", dark: "#000000" };
 
-const rnd = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
+const rnd = (s: number) => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
 
-const COL = {
-  light: { shard: "#0e0f11", line: "#8d9095", grid: "#b9bbbf", fog: "#efefed" },
-  dark: { shard: "#ffffff", line: "#c8c8c8", grid: "#8a8a8a", fog: "#000000" },
+type Shard = { geo: THREE.ExtrudeGeometry; cx: number; cy: number; dir: THREE.Vector3; ax: THREE.Vector3; dl: number; qr: THREE.Quaternion };
+
+const SH: Shard[] = (() => {
+  const r = rnd(11);
+  const P: [number, number][][] = [];
+  for (let j = 0; j <= NY; j++) {
+    P.push([]);
+    for (let i = 0; i <= NX; i++) {
+      const edge = i === 0 || i === NX || j === 0 || j === NY;
+      const jx = edge ? 0 : (r() - 0.5) * 0.7 * (W / NX);
+      const jy = edge ? 0 : (r() - 0.5) * 0.7 * (H / NY);
+      P[j].push([-W / 2 + (i * W) / NX + jx, (j * H) / NY + jy]);
+    }
+  }
+  const out: Shard[] = [];
+  const add = (t: [number, number][]) => {
+    const cx = (t[0][0] + t[1][0] + t[2][0]) / 3;
+    const cy = (t[0][1] + t[1][1] + t[2][1]) / 3;
+    const s = new THREE.Shape(t.map(([x, y]) => new THREE.Vector2(x - cx, y - cy)));
+    const geo = new THREE.ExtrudeGeometry(s, { depth: D, bevelEnabled: false });
+    geo.translate(0, 0, -D / 2);
+    const dir = new THREE.Vector3(r() - 0.5, (r() - 0.5) * 0.8, r() - 0.5).normalize();
+    const ax = new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).normalize();
+    const qr = new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 6.28, r() * 6.28, r() * 6.28));
+    out.push({ geo, cx, cy, dir, ax, dl: r(), qr });
+  };
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    const a = P[j][i], b = P[j][i + 1], c = P[j + 1][i + 1], d = P[j + 1][i];
+    if (r() > 0.5) { add([a, b, c]); add([a, c, d]); } else { add([a, b, d]); add([b, c, d]); }
+  }
+  return out;
+})();
+
+const N = SH.length;
+const order = SH.map((s, i) => i).sort((a, b) => Math.round(SH[a].cy * 3) - Math.round(SH[b].cy * 3) || SH[a].cx - SH[b].cx);
+
+type Form = { p: V3[]; q: THREE.Quaternion[] };
+
+const fill = (inside: (x: number, y: number) => boolean, bw: number, bh: number): [number, number][] => {
+  let s = 0.5;
+  let pts: [number, number][] = [];
+  while (s > 0.05) {
+    pts = [];
+    for (let y = -bh; y <= bh; y += s) for (let x = -bw; x <= bw; x += s) if (inside(x, y)) pts.push([x, y]);
+    if (pts.length >= N) break;
+    s *= 0.94;
+  }
+  const pick: [number, number][] = [];
+  for (let k = 0; k < N; k++) pick.push(pts[Math.floor((k * pts.length) / N)]);
+  return pick.sort((a, b) => Math.round(a[1] * 3) - Math.round(b[1] * 3) || a[0] - b[0]);
 };
 
-function Post() {
-  const { gl, scene, camera, size } = useThree();
-  const kit = useMemo(() => {
-    const rt = new THREE.WebGLRenderTarget(2, 2, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-    const mat = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, transparent: true, depthTest: false, uniforms: { tex: { value: rt.texture }, res: { value: new THREE.Vector2(2, 2) }, ink: { value: new THREE.Color("#ff8c2e") } } });
-    const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat);
-    quad.frustumCulled = false;
-    const sc = new THREE.Scene();
-    sc.add(quad);
-    return { rt, mat, sc, cam: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) };
-  }, []);
-
-  useEffect(() => {
-    const w = Math.max(2, Math.floor(size.width / PX)), h = Math.max(2, Math.floor(size.height / PX));
-    kit.rt.setSize(w, h);
-    kit.mat.uniforms.res.value.set(w, h);
-  }, [size, kit]);
-
-  useEffect(() => () => { kit.rt.dispose(); kit.mat.dispose(); }, [kit]);
-
-  useFrame(() => {
-    const fog = scene.fog as THREE.Fog | null;
-    fog?.color.set(COL[st.theme].fog);
-    if (st.theme === "dark") {
-      gl.setRenderTarget(kit.rt);
-      gl.setClearColor(0x000000, 0);
-      gl.clear();
-      gl.render(scene, camera);
-      gl.setRenderTarget(null);
-      gl.clear();
-      gl.render(kit.sc, kit.cam);
-    } else {
-      gl.setRenderTarget(null);
-      gl.render(scene, camera);
-    }
-  }, 1);
-  return null;
-}
-
-function Shards({ n }: { n: number }) {
-  const ref = useRef<THREE.InstancedMesh>(null);
-  const geo = useMemo(() => {
-    const s = new THREE.Shape();
-    s.moveTo(-0.7, -0.22); s.lineTo(0.35, -0.22); s.lineTo(0.7, 0.22); s.lineTo(-0.35, 0.22); s.closePath();
-    return new THREE.ShapeGeometry(s);
-  }, []);
-  const mat = useMemo(() => new THREE.MeshBasicMaterial({ color: COL.light.shard, side: THREE.DoubleSide }), []);
-  const data = useMemo(() => Array.from({ length: n }, () => {
-    const left = rnd() < 0.3;
-    return {
-      x: left ? -(10.5 + rnd() * 3) : 1.6 + rnd() * 7.5, y: (rnd() - 0.5) * 7, z: 4 - rnd() * 50,
-      rz: rnd() * Math.PI, rx: (rnd() - 0.5) * 0.9, ry: (rnd() - 0.5) * 0.9,
-      s: 0.16 + rnd() * 0.34, sp: (rnd() - 0.5) * 0.25,
-    };
-  }), [n]);
-  const o = useMemo(() => new THREE.Object3D(), []);
-
-  useEffect(() => () => { geo.dispose(); mat.dispose(); }, [geo, mat]);
-
-  useFrame(({ clock }) => {
-    const m = ref.current;
-    if (!m) return;
-    mat.color.set(COL[st.theme].shard);
-    const t = st.reduce ? 0 : clock.elapsedTime;
-    data.forEach((d, i) => {
-      o.position.set(d.x, d.y, d.z);
-      o.rotation.set(d.rx + Math.sin(t * 0.3 + i) * 0.08, d.ry, d.rz + t * d.sp);
-      o.scale.setScalar(d.s);
-      o.updateMatrix();
-      m.setMatrixAt(i, o.matrix);
-    });
-    m.instanceMatrix.needsUpdate = true;
+const flat = (pts: [number, number][], tilt = 0.08): Form => {
+  const r = rnd(5);
+  const p: V3[] = new Array(N);
+  const q: THREE.Quaternion[] = new Array(N);
+  order.forEach((si, k) => {
+    p[si] = [pts[k][0], pts[k][1] + MID, (r() - 0.5) * 0.25];
+    q[si] = new THREE.Quaternion().setFromEuler(new THREE.Euler((r() - 0.5) * tilt, (r() - 0.5) * tilt, (r() - 0.5) * tilt * 2));
   });
+  return { p, q };
+};
 
-  return <instancedMesh ref={ref} args={[geo, mat, n]} frustumCulled={false} />;
-}
+const tri = (x: number, y: number, k: number) => {
+  const ty = 2.1 * k, by = -2.4 * k, hw = 2.7 * k;
+  if (y > ty || y < by) return false;
+  return Math.abs(x) <= hw * ((y - by) / (ty - by));
+};
+const shield = (x: number, y: number, k: number) => {
+  if (y > 1.9 * k || y < -2.2 * k) return false;
+  const w = y > 0 ? 1.8 * k : 1.8 * k * ((y + 2.2 * k) / (2.2 * k));
+  return Math.abs(x) <= w;
+};
 
-function Lines() {
-  const kit = useMemo(() => {
-    const dash = new THREE.LineDashedMaterial({ color: COL.light.line, dashSize: 0.18, gapSize: 0.14, transparent: true, opacity: 0.7 });
-    const solid = new THREE.LineBasicMaterial({ color: COL.light.line, transparent: true, opacity: 0.55 });
-    const g = new THREE.Group();
-    const circ = (r: number, seg = 160) => {
-      const pts = Array.from({ length: seg + 1 }, (_, i) => { const a = (i / seg) * Math.PI * 2; return new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0); });
-      return new THREE.BufferGeometry().setFromPoints(pts);
-    };
-    [[4.2, 0.4, -4, 4.4], [-5, -1, -14, 6.5], [5.5, 1.5, -24, 5.5], [-3.5, 0.6, -34, 7.5], [2.5, -0.5, -44, 5]].forEach(([x, y, z, r]) => {
-      const l = new THREE.Line(circ(r), dash);
-      l.computeLineDistances();
-      l.position.set(x, y, z);
-      g.add(l);
-      const l2 = new THREE.Line(circ(r * 0.55), solid);
-      l2.position.set(x, y, z);
-      g.add(l2);
-    });
-    const seg: number[] = [];
-    for (let i = 0; i < 6; i++) {
-      const z = -i * 9 - 2, y = (rnd() - 0.5) * 6;
-      seg.push(-14, y - 5, z, 14, y + 5, z);
+const FORMS: Record<string, Form> = {
+  slab: { p: SH.map((s) => [s.cx, s.cy, 0] as V3), q: SH.map(() => new THREE.Quaternion()) },
+  web: flat(fill((x, y) => Math.abs(x) < 2.6 && Math.abs(y) < 1.7 && !(Math.abs(x) < 2.12 && y < 0.95 && y > -1.25), 2.7, 1.8)),
+  app: flat(fill((x, y) => Math.abs(x) < 1.1 && Math.abs(y) < 2.05 && !(Math.abs(x) < 0.74 && y < 1.6 && y > -1.55), 1.2, 2.1)),
+  api: flat(fill((x, y) => Math.abs(x) < 2.3 && [1.25, 0, -1.25].some((c) => Math.abs(y - c) < 0.4) && ![1.25, 0, -1.25].some((c) => Math.hypot(x - 1.75, y - c) < 0.17), 2.4, 1.7)),
+  sec: flat(fill((x, y) => shield(x, y, 1) && !shield(x, y + 0.15, 0.7), 1.9, 2.3)),
+  steps: flat(fill((x, y) => { const u = (x + 2.6) / 1.3; const k = Math.floor(u); return k >= 0 && k < 4 && u - k < 0.78 && y > -2 && y < -2 + 1.0 * (k + 1); }, 2.7, 2.1), 0.04),
+  tri: flat(fill((x, y) => tri(x, y, 1) && !tri(x, y + 0.2, 0.66), 2.8, 2.5), 0.05),
+  vortex: (() => {
+    const r = rnd(9);
+    const p: V3[] = [];
+    const q: THREE.Quaternion[] = [];
+    for (let i = 0; i < N; i++) {
+      const a = i * 2.39996;
+      const rad = 1.1 + Math.sqrt(i / N) * 3.4;
+      p.push([Math.cos(a) * rad, 0.7 + Math.sin(a * 3) * 0.12 + r() * 0.2, Math.sin(a) * rad]);
+      q.push(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + (r() - 0.5) * 0.3, 0, a)));
     }
-    for (let i = 0; i < 70; i++) {
-      const x = (rnd() - 0.5) * 18, y = (rnd() - 0.5) * 10, z = 4 - rnd() * 50, k = 0.12;
-      seg.push(x - k, y, z, x + k, y, z, x, y - k, z, x, y + k, z);
+    return { p, q };
+  })(),
+};
+
+const BURST: V3[] = SH.map((s, i) => {
+  const k = 2.4 + rnd(i + 3)() * 3;
+  return [s.dir.x * k, MID + s.dir.y * k, s.dir.z * k];
+});
+
+type Key = { f: string; gx: number; gy: number; cam: V3; look: V3; my?: number };
+const KEYS: Record<string, Key> = {
+  hero: { f: "slab", gx: 0, gy: -0.5, cam: [2.2, 1.1, 12.5], look: [-2.3, 2.9, 0] },
+  s0: { f: "web", gx: 0, gy: 0, cam: [2.2, 3, 17.5], look: [1.2, 2.7, 0] },
+  s1: { f: "app", gx: 0, gy: 0, cam: [0.2, 2.7, 17], look: [1.1, 2.7, 0] },
+  s2: { f: "api", gx: 0, gy: 0, cam: [2.2, 3.2, 17.5], look: [1.2, 2.7, 0] },
+  s3: { f: "sec", gx: 0, gy: 0, cam: [0.2, 2.5, 17], look: [1.1, 2.7, 0] },
+  steps: { f: "steps", gx: 0, gy: 0.18, cam: [-3, 2.4, 17.5], look: [-1.7, 1.25, 0] },
+  w0: { f: "tri", gx: 0, gy: 0, cam: [1.4, 2.6, 18], look: [2, 2.2, 0] },
+  w1: { f: "tri", gx: 0, gy: 0.5, cam: [7.5, 2.2, 18], look: [2.1, 2.1, -1] },
+  w2: { f: "tri", gx: 0, gy: -0.45, cam: [-3.5, 6.8, 16.5], look: [2, 2, 0] },
+  w3: { f: "tri", gx: 0, gy: 0.15, cam: [1.8, 1.2, 15.5], look: [2, 2.4, 0] },
+  revs: { f: "vortex", gx: 0, gy: 0, cam: [0, 5.2, 15], look: [0, 0.4, 0] },
+  contact: { f: "slab", gx: 0, gy: 0.7, cam: [-3.4, 1.3, 15.5], look: [-1.9, 3.1, 0], my: 4.2 },
+};
+
+const sm = (t: number) => t * t * (3 - 2 * t);
+const lerp3 = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+
+function Shards({ th }: { th: Th }) {
+  const grp = useRef<THREE.Group>(null);
+  const refs = useRef<(THREE.Mesh | null)[]>([]);
+  const t0 = useRef(-1);
+  const cur = useRef({ gx: 0, gy: 0 });
+  const mats = useMemo(() => {
+    const gloss = new THREE.MeshPhysicalMaterial({ color: th === "dark" ? "#7a7a7a" : "#0a0a0b", roughness: th === "dark" ? 0.42 : 0.14, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.5 });
+    const cut = th === "dark"
+      ? new THREE.MeshStandardMaterial({ color: "#2a1400", emissive: "#ff8c2e", emissiveIntensity: 0.55, roughness: 0.5 })
+      : new THREE.MeshStandardMaterial({ color: "#e4e4e4", roughness: 0.55, metalness: 0 });
+    return [gloss, cut];
+  }, [th]);
+  const tq = useMemo(() => new THREE.Quaternion(), []);
+  const sq = useMemo(() => new THREE.Quaternion(), []);
+  useFrame(({ clock }, dt) => {
+    if (t0.current < 0) t0.current = clock.elapsedTime;
+    const intro = (st.reduce ? 1 : Math.min(1, (clock.elapsedTime - t0.current) / 2.6));
+    const bs = st.bs;
+    const f = Math.max(0, Math.min(bs.length - 1, st.f));
+    const i = Math.floor(f);
+    const ka = KEYS[bs[i]] ?? KEYS.hero;
+    const kb = KEYS[bs[Math.min(bs.length - 1, i + 1)]] ?? ka;
+    const t = f - i;
+    const A = FORMS[ka.f], B = FORMS[kb.f];
+    const amp = ka.f === kb.f ? 0 : ka.f === "slab" || kb.f === "slab" ? 2.2 : 1.5;
+    const time = st.reduce ? 0 : clock.elapsedTime;
+    const vort = (ka.f === "vortex" ? 1 - sm(t) : 0) + (kb.f === "vortex" ? sm(t) : 0);
+    const loose = ka.f !== "slab" || kb.f !== "slab";
+    for (let n = 0; n < N; n++) {
+      const m = refs.current[n];
+      if (!m) continue;
+      const s = SH[n];
+      const e = sm(Math.min(1, Math.max(0, t * 1.6 - s.dl * 0.6)));
+      let p = lerp3(A.p[n], B.p[n], e);
+      const sc = Math.sin(Math.PI * e) * amp;
+      p = [p[0] + s.dir.x * sc, p[1] + s.dir.y * sc, p[2] + s.dir.z * sc];
+      tq.copy(A.q[n]).slerp(B.q[n], e);
+      if (sc) tq.multiply(sq.setFromAxisAngle(s.ax, Math.sin(Math.PI * e) * 2.4));
+      if (vort > 0.001) {
+        const a = time * 0.12 * vort;
+        const c = Math.cos(a), si = Math.sin(a);
+        p = [p[0] * c - p[2] * si, p[1], p[0] * si + p[2] * c];
+      }
+      if (loose && !st.reduce) p[1] += Math.sin(time * 0.9 + n) * 0.025;
+      if (intro < 1) {
+        const ie = sm(Math.min(1, Math.max(0, intro * 1.5 - s.dl * 0.5)));
+        p = lerp3(BURST[n], p, ie);
+        tq.slerp(s.qr, 1 - ie);
+      }
+      m.position.set(p[0], p[1], p[2]);
+      m.quaternion.copy(tq);
     }
-    const sg = new THREE.BufferGeometry();
-    sg.setAttribute("position", new THREE.Float32BufferAttribute(seg, 3));
-    g.add(new THREE.LineSegments(sg, solid));
-    const grid = new THREE.GridHelper(120, 60, COL.light.grid, COL.light.grid);
-    const gm = grid.material as THREE.LineBasicMaterial;
-    gm.transparent = true;
-    gm.opacity = 0.45;
-    grid.position.set(0, -6, -20);
-    g.add(grid);
-    return { g, dash, solid, gm };
-  }, []);
-
-  useEffect(() => () => {
-    kit.g.traverse((c) => { const l = c as THREE.Line; if (l.geometry) l.geometry.dispose(); });
-    kit.dash.dispose(); kit.solid.dispose(); kit.gm.dispose();
-  }, [kit]);
-
-  useFrame(() => {
-    const c = COL[st.theme];
-    kit.dash.color.set(c.line);
-    kit.solid.color.set(c.line);
-    kit.gm.color.set(c.grid);
+    const g = grp.current;
+    if (g) {
+      const gx = ka.gx + (kb.gx - ka.gx) * sm(t);
+      const gy = ka.gy + (kb.gy - ka.gy) * sm(t);
+      const k = 1 - Math.exp(-dt * 4);
+      cur.current.gx += (gx - cur.current.gx) * k;
+      cur.current.gy += (gy - cur.current.gy) * k;
+      const slabish = (ka.f === "slab" ? 1 - sm(t) : 0) + (kb.f === "slab" ? sm(t) : 0);
+      g.position.x = cur.current.gx;
+      g.rotation.y = cur.current.gy + (st.reduce ? 0 : Math.sin(time * 0.25) * 0.35 * slabish);
+    }
   });
-
-  return <primitive object={kit.g} />;
+  return (
+    <group ref={grp}>
+      {SH.map((s, n) => <mesh key={n} ref={(r) => { refs.current[n] = r; }} geometry={s.geo} material={mats} castShadow />)}
+    </group>
+  );
 }
 
 function Rig() {
   const { camera, size } = useThree();
-  const ptr = useMemo(() => ({ x: 0, y: 0, sx: 0, sy: 0, p: 0 }), []);
+  const cur = useRef<{ cam: V3; look: V3 } | null>(null);
+  const ms = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
+  const t0 = useRef(-1);
   useEffect(() => {
-    st.mob = size.width <= 900;
-    const c = camera as THREE.PerspectiveCamera;
-    c.fov = size.width / size.height < 0.8 ? 62 : 48;
-    c.updateProjectionMatrix();
-  }, [camera, size]);
-  useEffect(() => {
-    const f = (e: PointerEvent) => { ptr.x = e.clientX / innerWidth - 0.5; ptr.y = e.clientY / innerHeight - 0.5; };
-    addEventListener("pointermove", f, { passive: true });
-    return () => removeEventListener("pointermove", f);
-  }, [ptr]);
-  useFrame((_, d) => {
-    if (st.reduce) {
-      camera.position.set(0, 0, 12);
-      camera.lookAt(0, 0, 0);
-      return;
-    }
-    const k = Math.min(1, d * 3);
-    ptr.sx += (ptr.x - ptr.sx) * k;
-    ptr.sy += (ptr.y - ptr.sy) * k;
-    ptr.p += (st.prog - ptr.p) * Math.min(1, d * 4);
-    const p = ptr.p;
-    const z = 12 - p * 46;
-    const x = Math.sin(p * Math.PI * 2) * 1.4 + ptr.sx * 0.6;
-    const y = -p * 1.2 - ptr.sy * 0.4;
-    camera.position.set(x, y, z);
-    camera.lookAt(x * 0.4, y - 0.3, z - 12);
-    camera.rotation.z += Math.sin(p * Math.PI * 3) * 0.05;
+    const mv = (e: PointerEvent) => { ms.current.tx = e.clientX / innerWidth - 0.5; ms.current.ty = e.clientY / innerHeight - 0.5; };
+    addEventListener("pointermove", mv);
+    return () => removeEventListener("pointermove", mv);
+  }, []);
+  useFrame(({ clock }, dt) => {
+    if (t0.current < 0) t0.current = clock.elapsedTime;
+    const intro = (st.reduce ? 1 : Math.min(1, (clock.elapsedTime - t0.current) / 3));
+    const bs = st.bs;
+    const f = Math.max(0, Math.min(bs.length - 1, st.f));
+    const i = Math.floor(f);
+    const a = KEYS[bs[i]] ?? KEYS.hero;
+    const b = KEYS[bs[Math.min(bs.length - 1, i + 1)]] ?? a;
+    const t = sm(f - i);
+    const tg = { cam: lerp3(a.cam, b.cam, t), look: lerp3(a.look, b.look, t) };
+    const my = (a.my ?? 0) + ((b.my ?? 0) - (a.my ?? 0)) * t;
+    const k = st.reduce ? 1 : 1 - Math.exp(-dt * 3.5);
+    cur.current = cur.current ? { cam: lerp3(cur.current.cam, tg.cam, k), look: lerp3(cur.current.look, tg.look, k) } : tg;
+    const c = cur.current;
+    const m = ms.current;
+    m.x += (m.tx - m.x) * Math.min(1, dt * 2);
+    m.y += (m.ty - m.y) * Math.min(1, dt * 2);
+    const mob = size.width < 900;
+    const ie = 1 - Math.pow(1 - intro, 3);
+    const ox = mob ? c.look[0] : 0;
+    camera.position.set(c.cam[0] - ox + m.x * 0.8, c.cam[1] - m.y * 0.4 + (1 - ie) * 1.5, c.cam[2] * (mob ? 1.75 : 1) + (1 - ie) * 6);
+    camera.lookAt(c.look[0] - ox, c.look[1] - (mob ? 1.5 - my : 0), c.look[2]);
   });
   return null;
 }
 
-function Wake() {
-  const { invalidate } = useThree();
-  useEffect(() => sub(() => invalidate()), [invalidate]);
+const dVs = `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
+const dFs = `uniform sampler2D tDiffuse;uniform vec2 uRes;varying vec2 vUv;
+float bay(vec2 p){int x=int(mod(p.x,4.)),y=int(mod(p.y,4.));int i=x+y*4;
+float m[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);return (m[i]+.5)/16.;}
+void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;float l=dot(c,vec3(.299,.587,.114));l=smoothstep(.03,.5,l);
+vec2 px=floor(vUv*uRes);float on=step(bay(px),l);gl_FragColor=vec4(mix(vec3(0.),vec3(1.,.549,.18),on),1.);}`;
+
+function Post({ dark }: { dark: boolean }) {
+  const { gl, size, scene, camera } = useThree();
+  const rt = useMemo(() => new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), []);
+  const q = useMemo(() => {
+    const m = new THREE.ShaderMaterial({ vertexShader: dVs, fragmentShader: dFs, uniforms: { tDiffuse: { value: rt.texture }, uRes: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false });
+    const s = new THREE.Scene();
+    s.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m));
+    return { s, m, c: new THREE.Camera() };
+  }, [rt]);
+  useFrame(() => {
+    if (!dark) { gl.render(scene, camera); return; }
+    const w = Math.max(1, Math.floor(size.width / 3)), h = Math.max(1, Math.floor(size.height / 3));
+    if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
+    q.m.uniforms.uRes.value.set(w, h);
+    gl.setRenderTarget(rt);
+    gl.render(scene, camera);
+    gl.setRenderTarget(null);
+    gl.render(q.s, q.c);
+  }, 1);
   return null;
 }
 
+const triG = new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0, 0.32), new THREE.Vector2(-0.28, -0.16), new THREE.Vector2(0.28, -0.16)]));
+const bigTri = (k: number) => new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0, k), new THREE.Vector2(-k * 0.87, -k / 2), new THREE.Vector2(k * 0.87, -k / 2)]));
+const BT = [bigTri(9), bigTri(6)];
+
+function Marks({ th }: { th: Th }) {
+  const ink = th === "dark" ? "#ff8c2e" : "#141414";
+  return (
+    <group position={[0, 0.004, 0]} rotation-x={-Math.PI / 2}>
+      <mesh><ringGeometry args={[2.6, 2.63, 128]} /><meshBasicMaterial color={ink} transparent opacity={0.5} /></mesh>
+      <mesh><ringGeometry args={[3.4, 3.41, 128]} /><meshBasicMaterial color={ink} transparent opacity={0.25} /></mesh>
+      {[0, 1, 2].map((i) => {
+        const a = (i / 3) * Math.PI * 2 + Math.PI / 2;
+        return <mesh key={i} geometry={triG} position={[Math.cos(a) * 3.05, Math.sin(a) * 3.05, 0]} rotation-z={a - Math.PI / 2}><meshBasicMaterial color={ink} /></mesh>;
+      })}
+    </group>
+  );
+}
+
+function Backdrop({ th }: { th: Th }) {
+  if (th === "dark") return null;
+  return (
+    <group>
+      <mesh geometry={BT[0]} position={[-12, 7, -22]} rotation-z={0.3}><meshBasicMaterial color="#E7E7E7" fog={false} /></mesh>
+      <mesh geometry={BT[1]} position={[13, 3, -20]} rotation-z={Math.PI + 0.2}><meshBasicMaterial color="#E8E8E8" fog={false} /></mesh>
+    </group>
+  );
+}
+
+function Floor({ th }: { th: Th }) {
+  return <mesh rotation-x={-Math.PI / 2}><planeGeometry args={[120, 120]} /><meshStandardMaterial color={th === "dark" ? "#020202" : "#E9E9E9"} roughness={0.85} metalness={0} /></mesh>;
+}
+
+function Wake() {
+  const { invalidate } = useThree();
+  useEffect(() => {
+    if (!st.reduce) return;
+    const go = () => invalidate();
+    addEventListener("scroll", go, { passive: true });
+    const off = sub(go);
+    return () => { removeEventListener("scroll", go); off(); };
+  }, [invalidate]);
+  return null;
+}
+
+function Scene({ th, mob }: { th: Th; mob: boolean }) {
+  const { scene, invalidate } = useThree();
+  useEffect(() => {
+    scene.background = new THREE.Color(BG[th]);
+    scene.fog = new THREE.Fog(BG[th], 16, 42);
+    invalidate();
+  }, [th, scene, invalidate]);
+  return (
+    <>
+      <ambientLight intensity={th === "dark" ? 0.15 : 0.5} />
+      <directionalLight position={[5, 10, 6]} intensity={th === "dark" ? 1.2 : 1.6} />
+      <Environment resolution={256} frames={1}>
+        <Lightformer form="rect" intensity={4} position={[0, 8, 2]} rotation-x={Math.PI / 2} scale={[10, 4, 1]} />
+        <Lightformer form="rect" intensity={2.5} position={[-6, 3, 4]} rotation-y={Math.PI / 2.4} scale={[3, 8, 1]} />
+        <Lightformer form="rect" intensity={th === "dark" ? 3 : 1.5} color={th === "dark" ? "#ff8c2e" : "#ffffff"} position={[6, 3, -2]} rotation-y={-Math.PI / 2.2} scale={[2, 8, 1]} />
+        <Lightformer form="ring" intensity={1.2} position={[0, 2, 9]} scale={3} />
+      </Environment>
+      <Backdrop th={th} />
+      <Floor th={th} />
+      <Marks th={th} />
+      <ContactShadows position={[0, 0.01, 0]} scale={14} blur={2.6} far={6} opacity={th === "dark" ? 0.9 : 0.55} resolution={512} color="#000000" />
+      <Shards th={th} />
+      <Rig />
+      <Post dark={th === "dark"} />
+      <Wake />
+    </>
+  );
+}
+
 export default function World() {
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const n = innerWidth <= 900 ? 22 : 40;
+  const [th, setTh] = useState<Th>("light");
+  const [mob, setMob] = useState(false);
+  const [red, setRed] = useState(false);
+  useEffect(() => {
+    const read = () => setTh(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+    read();
+    const mo = new MutationObserver(read);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    const rq = matchMedia("(prefers-reduced-motion: reduce)");
+    setMob(matchMedia("(max-width: 900px)").matches);
+    setRed(rq.matches);
+    st.reduce = rq.matches;
+    return () => mo.disconnect();
+  }, []);
   return (
     <div className="gl" aria-hidden="true">
-      <Canvas frameloop={reduce ? "demand" : "always"} dpr={[1, 1.5]} gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }} camera={{ fov: 48, near: 0.1, far: 80, position: [0, 0, 12] }} onCreated={() => { document.documentElement.dataset.gl = "ready"; }}>
-        <fog attach="fog" args={["#efefed", 18, 46]} />
-        <Rig />
-        <Shards n={n} />
-        <Lines />
-        <Wake />
-        <Post />
+      <Canvas
+        frameloop={red ? "demand" : "always"}
+        dpr={[1, mob ? 1.5 : 1.75]}
+        camera={{ fov: 28, near: 0.1, far: 120, position: [3.6, 1.1, 12.5] }}
+        gl={{ antialias: true, powerPreference: "high-performance" }}
+        onCreated={({ gl }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1; document.documentElement.dataset.gl = "ready"; }}
+      >
+        <Scene th={th} mob={mob} />
       </Canvas>
     </div>
   );

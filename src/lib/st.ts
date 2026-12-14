@@ -4,6 +4,8 @@ const subs = new Set<Fn>();
 export const st = {
   k: "hero",
   prog: 0,
+  f: 0,
+  bs: ["hero"] as string[],
   theme: "light" as "light" | "dark",
   reduce: false,
   mob: false,

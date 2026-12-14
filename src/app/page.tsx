@@ -2,185 +2,164 @@ import Bg from "@/components/Bg";
 import Drive from "@/components/Drive";
 import Hud from "@/components/Hud";
 import Nav from "@/components/Nav";
-import Ic from "@/components/Ic";
-import Graph from "@/components/Graph";
-import Art from "@/components/Art";
 import CopyMail from "@/components/CopyMail";
-import { CONTACT, PROJECTS, REVIEWS, SERVICES } from "@/lib/data";
+import { CONTACT, PROJECTS, REVIEWS, SAMPLES, SERVICES, STEPS } from "@/lib/data";
 
-const CODE = "const started = Date.now();   await gateway.route(req);   const plan = await agent.run({ tools });   audit.report(findings);   deploy(\"production\");   ";
-
-const lattice = () => {
-  const out: string[] = [];
-  for (let k = 0; k < 24; k++) {
-    const a = -84 + k * 7.3;
-    out.push(`<ellipse cx="200" cy="100" rx="150" ry="26" transform="rotate(${a.toFixed(1)} 200 100)"/>`);
-  }
-  return out.join("");
-};
-
-const SOCIAL: [string, string, string, string][] = [
-  ["send", "Telegram", CONTACT.telegram, CONTACT.telegramLabel],
-  ["call", "WhatsApp", CONTACT.whatsapp, CONTACT.phone],
-  ["code", "GitHub", CONTACT.github, CONTACT.githubLabel],
-];
-
-const ext = { target: "_blank", rel: "noopener" };
+const ext = (u: string) => ({ href: u, target: "_blank", rel: "noopener" });
+const NODE = ["Web", "App", "API", "Sec"];
 
 export default function Home() {
-  const revs = REVIEWS.length > 0;
+  const revs = REVIEWS.length ? REVIEWS : SAMPLES;
+  const sample = !REVIEWS.length;
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
       <Bg />
       <Drive />
+      <Nav />
       <Hud />
-      <Nav revs={revs} />
-
+      <div className="frame" aria-hidden="true" />
       <main id="main">
-        <section id="home" className="hero" data-k="hero" aria-labelledby="h-name">
-          <div className="poster" aria-hidden="true">
-            <div className="xg" />
-            <p className="big big-a"><span>ARCANGELO</span></p>
-            <div className="strip s1"><div className="strip-in"><code>{CODE}{CODE}</code></div></div>
-            <div className="strip s2"><div className="strip-in"><svg viewBox="0 0 400 200" className="lat" dangerouslySetInnerHTML={{ __html: lattice() }} /><span className="a-note">cycle diagram, 4 stages</span></div></div>
-            <div className="strip s3"><div className="strip-in chips">{["Interface", "API", "Agent", "Audit", "Release", "Interface", "API", "Agent", "Audit", "Release"].map((c, i) => <span key={i}>{c}</span>)}</div></div>
-            <svg className="cons" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
-              <circle cx="1040" cy="430" r="330" className="c-d" />
-              <circle cx="1040" cy="430" r="190" className="c-h" />
-              <path className="c-h" d="M0 430 H1440 M1040 0 V900 M560 900 L1440 120" />
-              <path className="c-x" d="M1034 430h12M1040 424v12M594 180h12M600 174v12M1294 760h12M1300 754v12" />
-              <text x="1056" y="420" className="c-t">41.16° N, 8.63° W</text>
-              <text x="612" y="172" className="c-t">fig. 00</text>
-            </svg>
+        <section className="hero" id="home" data-k="hero" data-b="hero">
+          <span className="ghost" aria-hidden="true">00</span>
+          <div className="hero-t">
+            <p className="sm">Porto, Portugal / 41.16° N 8.63° W</p>
+            <h1>I build websites, apps and APIs for companies.</h1>
+            <p className="p">One developer from the first design to launch day, with a security test before anything goes live.</p>
           </div>
-          <div className="wrap hero-t">
-            <p className="vt">Software developer in Porto, Portugal</p>
-            <h1 id="h-name" className="h1"><span className="ln"><span>Henrique</span></span><span className="ln"><span>Arcangelo</span></span></h1>
-            <p className="lede hero-l">I build web and mobile applications, APIs and AI agents, and I test them for security issues before they go live.</p>
-            <div className="hnode" aria-hidden="true">
-              <i className="hd hr" />
-              <div className="nd-h"><b>Henrique Arcangelo</b><span className="nd-c"><Ic n="code" />Developer</span></div>
-              <div className="nd-f"><span>Based in</span><code>Porto, Portugal</code></div>
-              <div className="nd-f"><span>Time zone</span><code>WET, UTC+0</code></div>
-            </div>
-          </div>
-          <a className="cue" href="#services"><i />Scroll to services</a>
+          <p className="cue" aria-hidden="true"><span className="sm">Scroll to begin</span><b>▼</b></p>
         </section>
 
-        <section id="services" className="svc" data-k="services" aria-labelledby="svc-h">
-          <div className="svc-track">
-            <div className="svc-stage">
-              <div className="svc-l">
-                <h2 id="svc-h">Services</h2>
-                <p className="lede">I take projects from the interface to the server, and test the result before release.</p>
-                <ol className="sl">
-                  {SERVICES.map((s, i) => (
-                    <li key={s.id} data-s={i}>
-                      <span className="sl-n">{String(i + 1).padStart(2, "0")}</span>
-                      <div>
-                        <h3>{s.t}</h3>
-                        <p>{s.d}</p>
-                        <p className="sl-s">{s.stack}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-              <Graph />
-            </div>
+        <section className="svc" id="services" data-k="services">
+          <div className="svc-l">
+            <span className="ghost" aria-hidden="true">01</span>
+            <h2>Services</h2>
+            <ol className="map">
+              {SERVICES.map((s, i) => <li key={s.id} data-i={s.code} style={{ marginLeft: i % 2 ? 70 : 0 }}><em>1-{i + 1} {NODE[i]}</em><span className="sr">{s.t}</span></li>)}
+            </ol>
           </div>
-        </section>
-
-        <section id="work" className="work" data-k="work" aria-labelledby="work-h">
-          <div className="wrap work-h">
-            <h2 id="work-h">Selected work</h2>
-            <p className="lede">Projects I designed, built and still maintain.</p>
-          </div>
-          {PROJECTS.map((p, i) => (
-            <article key={p.id} className={`pj${i % 2 ? " alt" : ""}`} aria-labelledby={`${p.id}-h`}>
-              <div className="pj-strip" aria-hidden="true"><div className="pj-in"><Art id={p.id} /></div></div>
-              <div className="wrap pj-w">
-                <div className="pj-t">
-                  <p className="pj-k">{p.kind}</p>
-                  <h3 id={`${p.id}-h`}>{p.name}</h3>
-                  <p className="pj-d">{p.d}</p>
-                  <ul className="tags" aria-label="Built with">{p.tags.map((t) => <li key={t}>{t}</li>)}</ul>
-                  <div className="acts">
-                    {p.links.map(([l, h]) => <a key={h} className="lk" href={h} {...ext}>{l}<Ic n="arrow" /></a>)}
-                  </div>
+          <div className="svc-r">
+            {SERVICES.map((s, i) => (
+              <article className="beat" key={s.id} data-b={s.code}>
+                <div className="stage">
+                  <p className="sm">Stage 1-{i + 1}</p>
+                  <h3>{s.t}</h3>
+                  <p className="sm stk">( Stack: {s.stack.replaceAll(", ", " / ")} )</p>
+                  <p className="p">{s.d}</p>
+                  <hr />
+                  <p className="sm">What you get</p>
+                  <ul className="dia">{s.get.map((g) => <li key={g}>{g}</li>)}</ul>
                 </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="steps" id="process" data-k="process" data-b="steps">
+          <div className="steps-h">
+            <span className="ghost" aria-hidden="true">02</span>
+            <h2>How a project runs</h2>
+            <p className="p">You know what is being built, what it costs and when it ships.</p>
+          </div>
+          <ol className="cards">
+            {STEPS.map((s, i) => (
+              <li key={s.t} className="card">
+                <div className="card-h"><span className="tag">{String(i + 1).padStart(2, "0")}</span><span className="sm">Step</span></div>
+                <h3>{s.t}</h3>
+                <p>{s.d}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section className="work" id="work" data-k="work">
+          {PROJECTS.map((p, i) => (
+            <article className="beat pj" key={p.id} data-b={p.code}>
+              <div className="pj-l">
+                <span className="ghost" aria-hidden="true">03</span>
+                <h2>Selected work</h2>
+                <p className="sm">{String(i + 1).padStart(2, "0")} / {String(PROJECTS.length).padStart(2, "0")}</p>
+              </div>
+              <div className="stage">
+                <p className="pj-k"><span className="tag">{p.kind}</span></p>
+                <h3 className="big">{p.name}</h3>
+                <p className="p">{p.d}</p>
+                <hr />
+                <ul className="boxes">{p.tags.map((t) => <li key={t}>{t}</li>)}</ul>
+                <p className="lk">
+                  {p.links.map(([l, u], j) => <a key={u} className={j ? "btn" : "ready"} {...ext(u)}><b>{l}</b>{!j && <small>Open</small>}<span className="sr"> (opens in a new tab)</span></a>)}
+                </p>
               </div>
             </article>
           ))}
         </section>
 
-        {revs && (
-          <section id="reviews" className="revs" data-k="reviews" aria-labelledby="rev-h">
-            <div className="wrap">
-              <h2 id="rev-h">Client reviews</h2>
-              <ul className="rv-l">
-                {REVIEWS.map((r) => (
-                  <li key={r.who}>
-                    <blockquote>{r.q}</blockquote>
-                    <p><b>{r.who}</b> {r.role}</p>
+        <section className="rv" id="reviews" data-k="reviews" data-b="revs" data-hold="">
+          <div className="rv-pin">
+            <header className="rv-h">
+              <span className="ghost" aria-hidden="true">04</span>
+              <h2>What clients say</h2>
+              <p className="rv-n">{sample ? <><span className="tag">Sample</span><span className="sm">Real client quotes go here</span></> : <span className="sm">{revs.length} reviews</span>}</p>
+            </header>
+            <div className="rv-vp">
+              <ul className="rv-tr">
+                {revs.map((r, i) => (
+                  <li key={i} className="card rc">
+                    <div className="card-h"><span className="sm">Client {String(i + 1).padStart(2, "0")}</span>{sample && <span className="tag">Sample</span>}</div>
+                    <blockquote><p>{r.q}</p></blockquote>
+                    <hr />
+                    <p className="who"><b>{r.who}</b><span className="sm">{r.role}</span></p>
                   </li>
                 ))}
               </ul>
             </div>
-          </section>
-        )}
+          </div>
+        </section>
 
-        <section id="contact" className="ct" data-k="contact" aria-labelledby="ct-h">
-          <p className="big big-b" aria-hidden="true"><span>CONTACT</span></p>
-          <div className="wrap ct-w">
-            <h2 id="ct-h">Start a project</h2>
-            <p className="lede">Email me a short description of what you need and when you need it.</p>
+        <section className="ct" id="contact" data-k="contact" data-b="contact">
+          <div className="ct-l">
+            <span className="ghost" aria-hidden="true">05</span>
+            <p className="sm">Stage complete</p>
+            <h2 className="big">Start a project</h2>
+            <p className="p">Send a few lines about what you need and when you need it. I&apos;ll reply with questions or a first estimate.</p>
             <CopyMail />
-            <ul className="soc">
-              {SOCIAL.map(([ic, l, h, v]) => (
-                <li key={l}><a href={h} {...ext}><Ic n={ic} /><b>{l}</b><span className="v">{v}</span></a></li>
-              ))}
+            <ul className="dia soc">
+              <li><a {...ext(CONTACT.telegram)}>Telegram / {CONTACT.telegramLabel}</a></li>
+              <li><a {...ext(CONTACT.whatsapp)}>WhatsApp / {CONTACT.phone}</a></li>
+              <li><a {...ext(CONTACT.github)}>GitHub / {CONTACT.githubLabel}</a></li>
             </ul>
           </div>
+          <a className="ready ct-go" href={`mailto:${CONTACT.email}?subject=Project%20enquiry`}><b>Start a project</b><small>Ready</small></a>
         </section>
       </main>
 
-      <footer id="foot" className="ft">
-        <div className="wrap">
-          <div className="ft-top">
-            <div className="ft-b">
-              <p className="ft-n">Henrique Arcangelo</p>
-              <p>Software developer in Porto, Portugal.</p>
-              <a className="ft-mail" href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>
-            </div>
-            <nav className="ft-c" aria-label="Footer">
-              <div>
-                <h3>Sections</h3>
-                <a href="#services">Services</a>
-                <a href="#work">Selected work</a>
-                {revs && <a href="#reviews">Reviews</a>}
-                <a href="#contact">Contact</a>
-              </div>
-              <div>
-                <h3>Projects</h3>
-                {PROJECTS.map((p) => <a key={p.id} href={p.links[0][1]} {...ext}>{p.name}</a>)}
-              </div>
-              <div>
-                <h3>Elsewhere</h3>
-                <a href={CONTACT.github} {...ext}>GitHub</a>
-                <a href={CONTACT.telegram} {...ext}>Telegram</a>
-                <a href={CONTACT.whatsapp} {...ext}>WhatsApp</a>
-                <a href={CONTACT.terminal} {...ext}>Terminal</a>
-              </div>
-            </nav>
+      <footer className="ft" id="foot">
+        <div className="ft-g">
+          <p className="wm">Henrique Arcangelo<small>Web developer in Porto, Portugal</small></p>
+          <nav aria-label="Footer">
+            <p className="sm">Sections</p>
+            <ul>
+              <li><a href="#services">Services</a></li>
+              <li><a href="#process">Process</a></li>
+              <li><a href="#work">Work</a></li>
+              <li><a href="#reviews">Reviews</a></li>
+              <li><a href="#contact">Contact</a></li>
+            </ul>
+          </nav>
+          <div>
+            <p className="sm">Elsewhere</p>
+            <ul>
+              <li><a href={`mailto:${CONTACT.email}`}>Email</a></li>
+              <li><a {...ext(CONTACT.telegram)}>Telegram</a></li>
+              <li><a {...ext(CONTACT.whatsapp)}>WhatsApp</a></li>
+              <li><a {...ext(CONTACT.github)}>GitHub</a></li>
+              <li><a {...ext(CONTACT.terminal)}>Terminal</a></li>
+            </ul>
           </div>
-          <p className="ft-w" aria-hidden="true">ARCANGELO</p>
-          <div className="ft-bot">
-            <span>© 2026 Henrique Arcangelo</span>
-            <span>41.16° N, 8.63° W</span>
-            <a href="#home">Back to top</a>
-          </div>
+        </div>
+        <div className="ft-l">
+          <span>© 2026 Henrique Arcangelo</span>
+          <a href="#home">Back to top ▲</a>
         </div>
       </footer>
     </>
