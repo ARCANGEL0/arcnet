@@ -9,48 +9,62 @@ export const CONTACT = {
   terminal: "https://terminal.arcangelo.net",
 };
 
-export const SERVICES: { ic: string; t: string; d: string; tags: string[] }[] = [
-  { ic: "web", t: "Web apps", d: "Sites, dashboards and SaaS front ends that load fast and stay easy to change.", tags: ["React", "Next.js", "TypeScript"] },
-  { ic: "phone", t: "Mobile apps", d: "Cross-platform apps from first prototype to store release.", tags: ["Flutter", "React Native"] },
-  { ic: "bot", t: "AI agents", d: "LLM features, tool-using agents and MCP servers wired into the systems you already run.", tags: ["LLMs", "MCP", "Python"] },
-  { ic: "shield", t: "Security testing", d: "Recon, vulnerability research and hardening before launch, with a report you can act on.", tags: ["Pentesting", "OSINT", "Web"] },
+export type Svc = { id: string; t: string; d: string; stack: string; node: string; chip: string; ic: string; field: string; val: string; flag: string; x: number; y: number };
+
+export const SERVICES: Svc[] = [
+  {
+    id: "app", t: "Web and mobile apps",
+    d: "Web applications, dashboards and cross-platform mobile apps, from the first prototype to release.",
+    stack: "React, Next.js, Flutter, React Native",
+    node: "Client app", chip: "Interface", ic: "web", field: "Renders", val: "Next.js / Flutter", flag: "Responsive", x: 60, y: 150,
+  },
+  {
+    id: "api", t: "APIs and backends",
+    d: "REST APIs, authentication and the integrations your product depends on, behind a single gateway.",
+    stack: "Node.js, Python, Go, Laravel, SQL",
+    node: "Gateway", chip: "API", ic: "gate", field: "Routes", val: "/v1/*", flag: "Rate limits", x: 440, y: 540,
+  },
+  {
+    id: "ai", t: "AI agents",
+    d: "Language-model features and agents that work with your own tools and data, including custom MCP servers.",
+    stack: "LLM APIs, MCP, Python",
+    node: "Agent", chip: "Agent", ic: "bot", field: "Tools", val: "MCP server", flag: "Human review", x: 820, y: 170,
+  },
+  {
+    id: "sec", t: "Security testing",
+    d: "Penetration tests and code reviews for web applications, with a written report of each finding and how to fix it.",
+    stack: "Web pentesting, OSINT, code review",
+    node: "Audit", chip: "Security", ic: "shield", field: "Scope", val: "OWASP Top 10", flag: "Report", x: 1160, y: 560,
+  },
 ];
 
-export type Proj = { id: string; ic: string; name: string; kind: string; line: string; body: string; tags: string[]; links: [string, string][]; wide?: boolean };
+export type Proj = { id: string; name: string; kind: string; d: string; tags: string[]; links: [string, string][] };
 
 export const PROJECTS: Proj[] = [
   {
-    id: "psx", ic: "house", name: "PSX Apartment", kind: "Playground", wide: true,
-    line: "A PS1-style apartment, stuck in 2005, that you can walk around.",
-    body: "My playground and showcase. Wobbly polygons, low-res textures and a CRT glow, with my side projects tucked into the rooms.",
-    tags: ["3D web", "Retro", "Experiments"],
-    links: [["Visit psx.arcangelo.net", "https://psx.arcangelo.net"]],
+    id: "psx", name: "PSX Apartment", kind: "Personal site",
+    d: "A PlayStation 1 style apartment from 2005 that you can walk through in the browser. It is where I try new ideas, and my side projects are placed around the rooms.",
+    tags: ["Three.js", "WebGL", "Game design"],
+    links: [["Open psx.arcangelo.net", "https://psx.arcangelo.net"]],
   },
   {
-    id: "mitsu", ic: "target", name: "Mitsu", kind: "Open source",
-    line: "An AI pentest companion that runs an engagement from recon to report.",
-    body: "Plugs language models into a red-team toolkit of 165+ tools through its own MCP server, with 20+ model providers to choose from.",
+    id: "mitsu", name: "Mitsu", kind: "Open source",
+    d: "An assistant for penetration testing. It connects language models to more than 165 security tools through its own MCP server and supports over 20 model providers.",
     tags: ["Python", "MCP", "LLM agents"],
-    links: [["GitHub", "https://github.com/ARCANGEL0/Mitsu"], ["PyPI", "https://pypi.org/project/mitsu/"]],
+    links: [["Source on GitHub", "https://github.com/ARCANGEL0/Mitsu"], ["Package on PyPI", "https://pypi.org/project/mitsu/"]],
   },
   {
-    id: "arcx", ic: "gate", name: "ArcX API", kind: "Infrastructure",
-    line: "My own API gateway, the single front door to the services behind my projects.",
-    body: "One place to route, secure and watch every endpoint I ship, running at api.arcangelo.net.",
+    id: "arcx", name: "ArcX API", kind: "Infrastructure",
+    d: "The API gateway behind my projects. Every service I run is routed and secured through it.",
     tags: ["API gateway", "Self-hosted"],
-    links: [["Visit api.arcangelo.net", "https://api.arcangelo.net"]],
+    links: [["Open api.arcangelo.net", "https://api.arcangelo.net"]],
   },
   {
-    id: "deck", ic: "term", name: "Cyberdeck Shell", kind: "Open source",
-    line: "A netrunner HUD that works as a real desktop for Hyprland.",
-    body: "Health bars read your CPU, RAM and battery, the minimap carries the forecast and the radio is a real music player.",
+    id: "deck", name: "Cyberdeck Shell", kind: "Open source",
+    d: "A desktop shell for the Hyprland window manager, styled as a game HUD. It shows CPU, memory and battery levels, the weather forecast and a music player.",
     tags: ["TypeScript", "AGS", "Linux"],
-    links: [["GitHub", "https://github.com/ARCANGEL0/Cyberarch-Shell"]],
+    links: [["Source on GitHub", "https://github.com/ARCANGEL0/Cyberarch-Shell"]],
   },
 ];
 
-export const STACK = ["React", "Next.js", "TypeScript", "Node.js", "Python", "Flutter", "React Native", "Laravel", "Go", "Three.js", "Docker", "Linux", "MCP", "LLM APIs", "SQL", "Firebase"];
-
 export const REVIEWS: { q: string; who: string; role: string }[] = [];
-
-export const SAMPLE_REVIEWS = 6;
