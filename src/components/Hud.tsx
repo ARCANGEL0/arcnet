@@ -2,10 +2,12 @@
 import { useEffect, useState } from "react";
 import Px from "./Px";
 import { st, sub } from "@/lib/st";
+import { useT } from "@/lib/lang";
 
-const NAME: Record<string, string> = { hero: "Intro", services: "Services", process: "Process", work: "Selected work", reviews: "Reviews", contact: "Contact" };
 
 export default function Hud() {
+  const t = useT();
+  const NAME: Record<string, string> = { hero: t.intro, services: t.nav.services, process: t.nav.process, work: t.workH, reviews: t.nav.reviews, contact: t.nav.contact };
   const [time, setTime] = useState("--:--");
   const [n, setN] = useState(1);
   const [tot, setTot] = useState(12);
@@ -28,11 +30,11 @@ export default function Hud() {
     <div className="hud" aria-hidden="true">
       <div className="prog">
         <svg width="46" height="40" viewBox="0 0 54 48"><path d="M27 4 L50 44 L4 44 Z" fill="none" stroke="currentColor" strokeWidth="3.5" /></svg>
-        <div><b>{c}</b><small>{NAME[k] ?? "Intro"}</small></div>
+        <div><b>{c}</b><small>{NAME[k] ?? t.intro}</small></div>
       </div>
       <div className="stat">
         <span className="logs"><Px n="down" />Logs</span>
-        <span className="msg"><Px n="info" />{NAME[k] ?? "Intro"}<em>Porto {time}</em><em>{c}</em></span>
+        <span className="msg"><Px n="info" />{NAME[k] ?? t.intro}<em>Porto {time}</em><em>{c}</em></span>
       </div>
     </div>
   );

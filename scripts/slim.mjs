@@ -3,7 +3,7 @@ import path from "node:path";
 
 const dir = "art/nx/static";
 const css = fs.readdirSync(path.join(dir, "chunks")).filter((f) => f.endsWith(".css"));
-const need = [0x41, 0x61, 0xb0, 0xa9, 0x2019, 0x2014];
+const need = [0x41, 0x61, 0xb0, 0xa9, 0x2019, 0x2014, 0x3b1];
 const hit = (r) => r.split(",").some((p) => {
   const m = p.trim().replace(/^U\+/i, "").split("-");
   const a = parseInt(m[0], 16), b = parseInt(m[1] ?? m[0], 16);
