@@ -95,11 +95,17 @@ export default function Drive() {
       lenis.scrollTo(t);
       history.replaceState(null, "", id);
     };
+    let lw = innerWidth, lh = innerHeight;
     const re = () => { measure(); update(); };
+    const onRs = () => {
+      if (innerWidth === lw && Math.abs(innerHeight - lh) < 160) return;
+      lw = innerWidth; lh = innerHeight;
+      re();
+    };
     measure();
     update();
     raf = requestAnimationFrame(loop);
-    addEventListener("resize", re);
+    addEventListener("resize", onRs);
     document.addEventListener("click", onAnchor);
     document.fonts.ready.then(re);
     const t = setTimeout(re, 700);
@@ -107,7 +113,7 @@ export default function Drive() {
     return () => {
       cancelAnimationFrame(raf);
       clearTimeout(t);
-      removeEventListener("resize", re);
+      removeEventListener("resize", onRs);
       document.removeEventListener("click", onAnchor);
       lenis?.destroy();
     };

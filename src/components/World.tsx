@@ -2,255 +2,393 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { ContactShadows, Environment, Lightformer } from "@react-three/drei";
 import { st, sub } from "@/lib/st";
 
 type Th = "light" | "dark";
-type V3 = [number, number, number];
-
-const W = 2.2, H = 5.2, D = 0.44, NX = 7, NY = 16, MID = 2.7, CY = 3.4;
-const BG = { light: "#ECECEC", dark: "#000000" };
-
+const BG = { light: "#E9E9E7", dark: "#000000" };
+const S2 = Math.SQRT1_2;
 const rnd = (s: number) => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+const sm = (t: number) => t * t * (3 - 2 * t);
+const cl = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const uv2 = (u: number, v: number) => new THREE.Vector3((u + v) * S2, 0, (v - u) * S2);
 
-type Shard = { geo: THREE.ExtrudeGeometry; cx: number; cy: number; dir: THREE.Vector3; ax: THREE.Vector3; dl: number; qr: THREE.Quaternion };
+type Kind = "core" | "stack" | "drum" | "puck" | "lock";
+type Hop = { id: string; u: number; v: number; code: string; nm: string; kind: Kind; d: number; side: number };
 
-const SH: Shard[] = (() => {
-  const r = rnd(11);
-  const P: [number, number][][] = [];
-  for (let j = 0; j <= NY; j++) {
-    P.push([]);
-    for (let i = 0; i <= NX; i++) {
-      const edge = i === 0 || i === NX || j === 0 || j === NY;
-      const jx = edge ? 0 : (r() - 0.5) * 0.7 * (W / NX);
-      const jy = edge ? 0 : (r() - 0.5) * 0.7 * (H / NY);
-      P[j].push([-W / 2 + (i * W) / NX + jx, (j * H) / NY + jy]);
+const ROUTE: Hop[] = [
+  { id: "hero", u: 0, v: 0, code: "a0", nm: "ARC_CORE", kind: "core", d: 28.0, side: 1 },
+  { id: "s0", u: 8, v: -2.5, code: "b0", nm: "WEB_NODE", kind: "stack", d: 20.6, side: 1 },
+  { id: "s1", u: 14, v: 1.5, code: "b1", nm: "APP_NODE", kind: "drum", d: 20.6, side: 1 },
+  { id: "s2", u: 20, v: -2, code: "c2", nm: "API_GATE", kind: "stack", d: 20.6, side: 1 },
+  { id: "s3", u: 26, v: 2, code: "d3", nm: "SEC_WALL", kind: "lock", d: 20.6, side: 1 },
+  { id: "steps", u: 33, v: -1, code: "e4", nm: "BUILD_PIPE", kind: "puck", d: 31.3, side: 0.4 },
+  { id: "work", u: 41, v: 0, code: "f5", nm: "ARCHIVE", kind: "stack", d: 39.6, side: 0.3 },
+  { id: "revs", u: 49, v: -2.5, code: "g6", nm: "SIGNAL", kind: "drum", d: 29.7, side: 0 },
+  { id: "contact", u: 56, v: 0.5, code: "h7", nm: "UPLINK", kind: "core", d: 26.4, side: 0.9 },
+];
+const IDX: Record<string, number> = Object.fromEntries(ROUTE.map((r, i) => [r.id, i]));
+const RP = ROUTE.map((r) => uv2(r.u, r.v));
+
+type Dec = { p: THREE.Vector3; kind: Kind; tag: string; to: number };
+const DEC: Dec[] = (() => {
+  const r = rnd(7);
+  const out: Dec[] = [];
+  const kinds: Kind[] = ["puck", "drum", "stack", "puck"];
+  ROUTE.forEach((h, i) => {
+    for (let k = 0; k < 3; k++) {
+      const sgn = k % 2 ? 1 : -1;
+      const u = h.u + (r() - 0.3) * 6;
+      const v = h.v + sgn * (3.6 + r() * 3.2);
+      out.push({ p: uv2(u, v), kind: kinds[Math.floor(r() * 4)], tag: `[${Math.floor(100 + r() * 900)},${Math.floor(400 + r() * 1100)}]`, to: i });
     }
-  }
-  const out: Shard[] = [];
-  const add = (t: [number, number][]) => {
-    const cx = (t[0][0] + t[1][0] + t[2][0]) / 3;
-    const cy = (t[0][1] + t[1][1] + t[2][1]) / 3;
-    const s = new THREE.Shape(t.map(([x, y]) => new THREE.Vector2(x - cx, y - cy)));
-    const geo = new THREE.ExtrudeGeometry(s, { depth: D, bevelEnabled: false });
-    geo.translate(0, 0, -D / 2);
-    const dir = new THREE.Vector3(r() - 0.5, (r() - 0.5) * 0.8, r() - 0.5).normalize();
-    const ax = new THREE.Vector3(r() - 0.5, r() - 0.5, r() - 0.5).normalize();
-    const qr = new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 6.28, r() * 6.28, r() * 6.28));
-    out.push({ geo, cx, cy, dir, ax, dl: r(), qr });
-  };
-  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
-    const a = P[j][i], b = P[j][i + 1], c = P[j + 1][i + 1], d = P[j + 1][i];
-    if (r() > 0.5) { add([a, b, c]); add([a, c, d]); } else { add([a, b, d]); add([b, c, d]); }
-  }
+  });
   return out;
 })();
 
-const N = SH.length;
-const order = SH.map((s, i) => i).sort((a, b) => Math.round(SH[a].cy * 3) - Math.round(SH[b].cy * 3) || SH[a].cx - SH[b].cx);
+const ICE = [1, 3, 6];
 
-type Form = { p: V3[]; q: THREE.Quaternion[] };
-
-const fill = (inside: (x: number, y: number) => boolean, bw: number, bh: number): [number, number][] => {
-  let s = 0.5;
-  let pts: [number, number][] = [];
-  while (s > 0.05) {
-    pts = [];
-    for (let y = -bh; y <= bh; y += s) for (let x = -bw; x <= bw; x += s) if (inside(x, y)) pts.push([x, y]);
-    if (pts.length >= N) break;
-    s *= 0.94;
-  }
-  const pick: [number, number][] = [];
-  for (let k = 0; k < N; k++) pick.push(pts[Math.floor((k * pts.length) / N)]);
-  return pick.sort((a, b) => Math.round(a[1] * 3) - Math.round(b[1] * 3) || a[0] - b[0]);
+const mkCanvas = (w: number, h: number, f: (x: CanvasRenderingContext2D) => void) => {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  f(c.getContext("2d")!);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
 };
 
-const flat = (pts: [number, number][], tilt = 0.08): Form => {
-  const r = rnd(5);
-  const p: V3[] = new Array(N);
-  const q: THREE.Quaternion[] = new Array(N);
-  order.forEach((si, k) => {
-    p[si] = [pts[k][0], pts[k][1] + MID, (r() - 0.5) * 0.25];
-    q[si] = new THREE.Quaternion().setFromEuler(new THREE.Euler((r() - 0.5) * tilt, (r() - 0.5) * tilt, (r() - 0.5) * tilt * 2));
-  });
-  return { p, q };
+type Pal = { ink: string; inv: string; wire: string; hot: string; pk: string; body: string; top: string; dim: string; floor: string; line: string };
+const PAL: Record<Th, Pal> = {
+  light: { ink: "#141414", inv: "#ffffff", wire: "#ffffff", hot: "#141414", pk: "#ffffff", body: "#1a1a1a", top: "#f4f4f2", dim: "#8a8a8a", floor: "#EDEDEB", line: "#D9D9D6" },
+  dark: { ink: "#ff8c2e", inv: "#000000", wire: "#8a4510", hot: "#ff8c2e", pk: "#ffd2a8", body: "#000000", top: "#ff8c2e", dim: "#7a3c0c", floor: "#070401", line: "#6a340a" },
 };
 
-const tri = (x: number, y: number, k: number) => {
-  const ty = 2.1 * k, by = -2.4 * k, hw = 2.7 * k;
-  if (y > ty || y < by) return false;
-  return Math.abs(x) <= hw * ((y - by) / (ty - by));
-};
-const FORMS: Record<string, Form> = {
-  core: (() => {
-    const r = rnd(21);
-    const p: V3[] = [];
-    const q: THREE.Quaternion[] = [];
-    for (let i = 0; i < N; i++) {
-      const u = ((i + r() * 0.8) / N) * Math.PI * 2;
-      const R = 2.05 + 0.32 * Math.sin(3 * u);
-      const tb = 0.16 + 0.46 * Math.pow(Math.abs(Math.sin(2 * u + 0.7)), 1.5);
-      const v = r() * Math.PI * 2;
-      const rr = tb * Math.sqrt(r());
-      p.push([(R + rr * Math.cos(v)) * Math.cos(u), CY + (R + rr * Math.cos(v)) * Math.sin(u), rr * Math.sin(v) + 0.55 * Math.sin(2 * u)]);
-      q.push(new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * Math.PI, r() * Math.PI, u + r())));
-    }
-    return { p, q };
-  })(),
-  steps: flat(fill((x, y) => { const u = (x + 2.6) / 1.3; const k = Math.floor(u); return k >= 0 && k < 4 && u - k < 0.78 && y > -2 && y < -2 + 1.0 * (k + 1); }, 2.7, 2.1), 0.04),
-  tri: flat(fill((x, y) => tri(x, y, 1) && !tri(x, y + 0.2, 0.66), 2.8, 2.5), 0.05),
-  vortex: (() => {
-    const r = rnd(9);
-    const p: V3[] = [];
-    const q: THREE.Quaternion[] = [];
-    for (let i = 0; i < N; i++) {
-      const a = i * 2.39996;
-      const rad = 1.1 + Math.sqrt(i / N) * 3.4;
-      p.push([Math.cos(a) * rad, 0.7 + Math.sin(a * 3) * 0.12 + r() * 0.2, Math.sin(a) * rad]);
-      q.push(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2 + (r() - 0.5) * 0.3, 0, a)));
-    }
-    return { p, q };
-  })(),
-};
-
-const BURST: V3[] = SH.map((s, i) => {
-  const k = 2.4 + rnd(i + 3)() * 3;
-  return [s.dir.x * k, MID + s.dir.y * k, s.dir.z * k];
+const hexTex = (txt: string, p: Pal) => mkCanvas(128, 128, (x) => {
+  x.beginPath();
+  for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + (i * Math.PI) / 3; x.lineTo(64 + Math.cos(a) * 56, 64 + Math.sin(a) * 56); }
+  x.closePath();
+  x.fillStyle = p.inv; x.fill();
+  x.lineWidth = 5; x.strokeStyle = p.ink; x.stroke();
+  x.fillStyle = p.ink; x.font = "700 44px monospace"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(txt, 64, 68);
 });
 
-type Key = { f: string; gx: number; gy: number; cam: V3; look: V3; my?: number };
-const KEYS: Record<string, Key> = {
-  hero: { f: "core", gx: 0, gy: -0.3, cam: [-1.4, 3.1, 18], look: [-3.1, 2.9, 0] },
-  s0: { f: "core", gx: 0, gy: -0.3, cam: [-1.4, 3.1, 18], look: [-3.1, 2.9, 0] },
-  s1: { f: "core", gx: 0, gy: -0.3, cam: [-1.4, 3.1, 18], look: [-3.1, 2.9, 0] },
-  s2: { f: "core", gx: 0, gy: -0.3, cam: [-1.4, 3.1, 18], look: [-3.1, 2.9, 0] },
-  s3: { f: "core", gx: 0, gy: -0.3, cam: [-1.4, 3.1, 18], look: [-3.1, 2.9, 0] },
-  steps: { f: "steps", gx: 0, gy: 0.18, cam: [-3, 2.4, 17.5], look: [-1.7, 1.25, 0] },
-  work: { f: "tri", gx: 0, gy: 0.35, cam: [-6, 1.2, 34], look: [-8.5, -2.2, 0], my: 3.2 },
-  revs: { f: "vortex", gx: 0, gy: 0, cam: [0, 5.2, 15], look: [0, 0.4, 0], my: 2.6 },
-  contact: { f: "core", gx: 0, gy: 0.4, cam: [-3.4, 2.2, 26], look: [-4.9, 1.3, 0], my: 4.2 },
+const tagTex = (txt: string, p: Pal, w = 512) => mkCanvas(w, 64, (x) => {
+  x.font = "700 30px monospace";
+  const tw = x.measureText(txt).width + 36;
+  x.fillStyle = p.ink; x.fillRect(0, 6, tw, 52);
+  x.fillStyle = p.inv; x.fillText(txt, 18, 43);
+  x.strokeStyle = p.ink; x.lineWidth = 3; x.strokeRect(tw + 8, 18, 28, 28);
+});
+
+const smallTex = (txt: string, p: Pal) => mkCanvas(256, 48, (x) => {
+  x.fillStyle = p.dim; x.font = "500 26px monospace"; x.fillText(txt, 4, 34);
+});
+
+const sprite = (t: THREE.Texture, w: number, h: number) => {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false }));
+  s.scale.set(w, h, 1);
+  s.center.set(0, 0.5);
+  return s;
 };
 
-const sm = (t: number) => t * t * (3 - 2 * t);
-const lerp3 = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const wireVs = `varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+const wireFs = `uniform vec3 uA;uniform vec3 uB;uniform vec3 uC;uniform float uP;uniform float uT;uniform float uO;varying vec2 vUv;
+void main(){float x=vUv.x;float lit=step(x,uP);
+float q=fract(x*4.-uT*.5);float pk=smoothstep(0.,.015,q)*(1.-smoothstep(.015,.05,q));
+float head=exp(-abs(x-uP)*60.)*step(.001,uP)*step(uP,.999);
+vec3 c=mix(uA,uB,lit);c=mix(c,uC,clamp(pk*lit+head,0.,1.));
+gl_FragColor=vec4(c,uO);}`;
 
-const coneG = new THREE.ConeGeometry(0.26, 0.5, 3);
-const lineV = new THREE.BoxGeometry(0.012, 7.6, 0.012);
-const lineH = new THREE.BoxGeometry(8.4, 0.012, 0.012);
-const tick = new THREE.BoxGeometry(0.16, 0.012, 0.012);
+const curve = (a: THREE.Vector3, b: THREE.Vector3, bend: number) => {
+  const m = a.clone().add(b).multiplyScalar(0.5);
+  const d = b.clone().sub(a);
+  const n = new THREE.Vector3(-d.z, 0, d.x).normalize().multiplyScalar(d.length() * bend);
+  m.add(n);
+  return new THREE.QuadraticBezierCurve3(a.clone().setY(0.06), m.setY(0.06), b.clone().setY(0.06));
+};
 
-function Core({ th, wt }: { th: Th; wt: { current: number } }) {
-  const g = useRef<THREE.Group>(null);
-  const tri = useRef<THREE.Mesh>(null);
-  const sz = useRef(0);
+const traceVs = `attribute float aD;varying float vD;varying vec2 vUv;void main(){vD=aD;vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+const traceFs = `uniform vec3 uC;uniform float uW;uniform float uT;varying float vD;
+void main(){float r=uW*9.;if(vD>r)discard;float e=1.-smoothstep(r-.6,r,vD);float fl=.75+.25*step(.5,fract(sin(floor(uT*14.)+vD*3.)*43758.5));
+gl_FragColor=vec4(uC,(.55+.45*e)*fl*min(1.,uW*3.));}`;
+
+const ringFs = `uniform vec3 uC;uniform float uO;uniform float uT;uniform float uDash;varying vec2 vUv;
+void main(){vec2 p=vUv-.5;float a=atan(p.y,p.x)/6.2832+.5;float d=uDash>0.?step(.45,fract(a*uDash+uT*.05)):1.;gl_FragColor=vec4(uC,uO*d);}`;
+
+function buildTraces(o: THREE.Vector3, seed: number) {
+  const r = rnd(seed);
+  const pos: number[] = [], dist: number[] = [], uvs: number[] = [], idx: number[] = [];
+  const ends: THREE.Vector3[] = [];
+  const W = 0.035;
+  const dirs = Array.from({ length: 8 }, (_, i) => new THREE.Vector3(Math.cos((i * Math.PI) / 4), 0, Math.sin((i * Math.PI) / 4)));
+  const seg = (a: THREE.Vector3, b: THREE.Vector3, d0: number) => {
+    const d = b.clone().sub(a);
+    const len = d.length();
+    const n = new THREE.Vector3(-d.z, 0, d.x).normalize().multiplyScalar(W);
+    const base = pos.length / 3;
+    for (const [q, dd] of [[a.clone().add(n), d0], [a.clone().sub(n), d0], [b.clone().add(n), d0 + len], [b.clone().sub(n), d0 + len]] as [THREE.Vector3, number][]) {
+      pos.push(q.x, 0.025, q.z); dist.push(dd); uvs.push(0, 0);
+    }
+    idx.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+    return d0 + len;
+  };
+  const sq = (c: THREE.Vector3, d0: number) => {
+    const s = 0.13;
+    const base = pos.length / 3;
+    for (const [dx, dz] of [[-s, -s], [s, -s], [-s, s], [s, s]]) { pos.push(c.x + dx, 0.026, c.z + dz); dist.push(d0); uvs.push(0, 0); }
+    idx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
+  };
+  for (let b = 0; b < 7; b++) {
+    let di = Math.floor(r() * 8);
+    let p = o.clone().add(dirs[di].clone().multiplyScalar(1.3));
+    let d0 = 0;
+    const steps = 2 + Math.floor(r() * 3);
+    for (let s = 0; s < steps; s++) {
+      const len = 0.8 + r() * 1.8;
+      const q = p.clone().add(dirs[di].clone().multiplyScalar(len));
+      d0 = seg(p, q, d0);
+      p = q;
+      di = (di + (r() > 0.5 ? 1 : 7)) % 8;
+      if (r() > 0.6) {
+        const fork = (di + (r() > 0.5 ? 2 : 6)) % 8;
+        const q2 = p.clone().add(dirs[fork].clone().multiplyScalar(0.6 + r()));
+        const e = seg(p, q2, d0);
+        sq(q2, e);
+        ends.push(q2);
+      }
+    }
+    sq(p, d0);
+    ends.push(p);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("aD", new THREE.Float32BufferAttribute(dist, 1));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  g.setIndex(idx);
+  return { g, ends };
+}
+
+function nodeMesh(kind: Kind, p: Pal, dark: boolean, big = 1) {
+  const g = new THREE.Group();
+  const body = dark ? new THREE.MeshBasicMaterial({ color: "#000" }) : new THREE.MeshStandardMaterial({ color: p.body, roughness: 0.45, metalness: 0.2 });
+  const lite = new THREE.MeshBasicMaterial({ color: p.top, toneMapped: false });
+  const edge = (geo: THREE.BufferGeometry, m: THREE.Object3D) => { if (dark) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), new THREE.LineBasicMaterial({ color: p.ink }))); };
+  const add = (geo: THREE.BufferGeometry, mat: THREE.Material, y: number, e = true) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; if (e) edge(geo, m); g.add(m); return m; };
+  if (kind === "stack") {
+    add(new THREE.BoxGeometry(0.75, 1.15, 0.75), body, 0.575);
+    for (const y of [0.45, 0.7, 0.95]) {
+      const s1 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.02), lite); s1.position.set(0, y, 0.38); g.add(s1);
+      const s2 = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.05, 0.5), lite); s2.position.set(0.38, y, 0); g.add(s2);
+    }
+  } else if (kind === "drum") {
+    add(new THREE.CylinderGeometry(0.48, 0.48, 0.55, 28), dark ? body : new THREE.MeshStandardMaterial({ color: "#f2f2f0", roughness: 0.4 }), 0.3);
+    add(new THREE.CylinderGeometry(0.5, 0.5, 0.08, 28), dark ? lite : body, 0.36, false);
+    add(new THREE.CylinderGeometry(0.5, 0.5, 0.08, 28), dark ? lite : body, 0.16, false);
+  } else if (kind === "puck") {
+    add(new THREE.CylinderGeometry(0.42, 0.46, 0.22, 28), body, 0.11);
+    const t = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.3, 32), lite); t.rotation.x = -Math.PI / 2; t.position.y = 0.225; g.add(t);
+  } else if (kind === "lock") {
+    add(new THREE.CylinderGeometry(0.62, 0.66, 0.3, 6), body, 0.15);
+    const sh = new THREE.Shape();
+    sh.moveTo(0, 0.42); sh.lineTo(0.34, 0.28); sh.lineTo(0.34, 0); sh.quadraticCurveTo(0.34, -0.3, 0, -0.42); sh.quadraticCurveTo(-0.34, -0.3, -0.34, 0); sh.lineTo(-0.34, 0.28); sh.closePath();
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.08, bevelEnabled: false }), lite); m.position.set(0, 0.85, 0); m.rotation.y = Math.PI / 4; g.add(m);
+  } else {
+    add(new THREE.CylinderGeometry(0.95, 1.05, 0.35, 6), body, 0.175);
+    add(new THREE.CylinderGeometry(0.62, 0.7, 0.5, 6), body, 0.6);
+    const t = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.42, 6), lite); t.rotation.x = -Math.PI / 2; t.position.y = 0.86; g.add(t);
+    const t2 = new THREE.Mesh(new THREE.RingGeometry(0.98, 1.04, 6), lite); t2.rotation.x = -Math.PI / 2; t2.position.y = 0.355; g.add(t2);
+  }
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(0.95, 32), new THREE.MeshBasicMaterial({ color: "#000", transparent: true, opacity: dark ? 0 : 0.14, depthWrite: false }));
+  sh.rotation.x = -Math.PI / 2; sh.position.y = 0.01; g.add(sh);
+  g.scale.setScalar(big);
+  return g;
+}
+
+const floorVs = `varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+const floorFs = `uniform vec3 uA;uniform vec3 uL;uniform vec3 uBg;uniform vec3 uCam;uniform vec3 uFoc;varying vec3 vW;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+void main(){vec2 g=vW.xz/2.;vec2 f=fract(g);float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y));
+float ln=1.-smoothstep(.006,.02,e);float bev=smoothstep(.02,.05,e)*(1.-smoothstep(.05,.09,e));
+vec3 c=uA*(.975+h(floor(g))*.04);c+=bev*.012;c=mix(c,uL,ln);
+float fd=length(vW.xz-uFoc.xz);c*=1.-smoothstep(10.,34.,fd)*.06;
+float d=length(vW-uCam);c=mix(c,uBg,smoothstep(34.,90.,d));
+gl_FragColor=vec4(c,1.);}`;
+
+const cf = { current: 0 };
+const foc = { current: new THREE.Vector3() };
+const vel = { current: 0 };
+
+function Net({ th, mob }: { th: Th; mob: boolean }) {
   const dark = th === "dark";
-  useFrame(({ clock }, dt) => {
-    sz.current += (wt.current - sz.current) * Math.min(1, dt * 5);
-    const k = sm(Math.max(0, Math.min(1, sz.current)));
-    if (g.current) { g.current.scale.setScalar(Math.max(0.0001, k)); g.current.visible = k > 0.01; }
-    if (tri.current && !st.reduce) tri.current.rotation.y = clock.elapsedTime * 0.8;
+  const { scene } = useThree();
+  const built = useMemo(() => {
+    const p = PAL[th];
+    const root = new THREE.Group();
+    const floorM = new THREE.ShaderMaterial({
+      vertexShader: floorVs, fragmentShader: floorFs,
+      uniforms: { uA: { value: new THREE.Color(p.floor) }, uL: { value: new THREE.Color(p.line) }, uBg: { value: new THREE.Color(BG[th]) }, uCam: { value: new THREE.Vector3() }, uFoc: { value: new THREE.Vector3() } },
+    });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(260, 260), floorM);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(RP[4].x, 0, RP[4].z);
+    root.add(floor);
+
+    const mkWire = (c: THREE.Curve<THREE.Vector3>, rad: number, main: boolean) => {
+      const m = new THREE.ShaderMaterial({
+        vertexShader: wireVs, fragmentShader: wireFs, transparent: true, depthWrite: false,
+        uniforms: { uA: { value: new THREE.Color(p.wire) }, uB: { value: new THREE.Color(p.hot) }, uC: { value: new THREE.Color(p.pk) }, uP: { value: 0 }, uT: { value: 0 }, uO: { value: main ? 1 : 0.85 } },
+      });
+      root.add(new THREE.Mesh(new THREE.TubeGeometry(c, mob ? 40 : 64, rad, mob ? 4 : 6, false), m));
+      return m;
+    };
+    const routeW = ROUTE.slice(1).map((_, i) => mkWire(curve(RP[i], RP[i + 1], i % 2 ? 0.18 : -0.18), 0.04, true));
+    const sideW: THREE.ShaderMaterial[] = [];
+    const r = rnd(3);
+    DEC.forEach((d, i) => {
+      sideW.push(mkWire(curve(RP[d.to], d.p, (r() - 0.5) * 0.5), 0.02, false));
+      if (i % 3 === 2) sideW.push(mkWire(curve(DEC[i - 1].p, d.p, 0.2), 0.02, false));
+    });
+
+    const nodes = ROUTE.map((h, i) => {
+      const g = nodeMesh(h.kind, p, dark, h.kind === "core" ? 1.15 : 1.2);
+      g.position.copy(RP[i]);
+      root.add(g);
+      const hx = sprite(hexTex(h.code, p), 0.9, 0.9);
+      hx.center.set(0.5, 0.5);
+      hx.position.set(RP[i].x, h.kind === "core" ? 2.4 : 2.1, RP[i].z);
+      root.add(hx);
+      const tg = sprite(tagTex(`${h.nm} 75/75`, p), 3.2, 0.4);
+      tg.position.set(RP[i].x + 0.9, 1.25, RP[i].z + 0.9);
+      tg.material.opacity = 0;
+      root.add(tg);
+      return { g, tg };
+    });
+    DEC.forEach((d) => {
+      const g = nodeMesh(d.kind, p, dark, 0.85);
+      g.position.copy(d.p);
+      root.add(g);
+      const s = sprite(smallTex(d.tag, p), 1.6, 0.3);
+      s.position.set(d.p.x + 0.55, 0.35, d.p.z + 0.55);
+      root.add(s);
+    });
+
+    const ice = ICE.map((k, j) => {
+      const a = RP[k], b = RP[k + 1];
+      const m = a.clone().lerp(b, 0.5);
+      const n = mob ? 500 : 900;
+      const pos = new Float32Array(n * 3), rs = new Float32Array(n);
+      const rr = rnd(20 + j);
+      for (let q = 0; q < n; q++) { pos[q * 3] = (rr() - 0.5) * 2.6; pos[q * 3 + 1] = rr() * 2.2; pos[q * 3 + 2] = (rr() - 0.5) * 0.08; rs[q] = rr(); }
+      const gg = new THREE.BufferGeometry();
+      gg.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      gg.setAttribute("aR", new THREE.BufferAttribute(rs, 1));
+      const pm = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false,
+        uniforms: { uC: { value: new THREE.Color(p.ink) }, uT: { value: 0 }, uO: { value: 1 } },
+        vertexShader: `attribute float aR;uniform float uT;varying float vA;void main(){vec3 q=position;q.y+=fract(aR*13.+uT*.15*(.5+aR))*.25;vA=step(.35,fract(aR*91.+floor(uT*8.+aR*20.)*.37));vec4 mv=modelViewMatrix*vec4(q,1.);gl_Position=projectionMatrix*mv;gl_PointSize=(2.+aR*2.5)*(12./-mv.z);}`,
+        fragmentShader: `uniform vec3 uC;uniform float uO;varying float vA;void main(){gl_FragColor=vec4(uC,vA*uO);}`,
+      });
+      const pts = new THREE.Points(gg, pm);
+      pts.position.copy(m);
+      const dd = b.clone().sub(a);
+      pts.rotation.y = -Math.atan2(dd.z, dd.x) + Math.PI / 2;
+      root.add(pts);
+      const lb = sprite(tagTex("ICE_WALL 75/75", p), 2.6, 0.32);
+      lb.position.set(m.x + 1.4, 2.4, m.z + 0.2);
+      root.add(lb);
+      return { k, pm, lb };
+    });
+
+    const hacks = ROUTE.map((h, i) => {
+      const { g, ends } = buildTraces(RP[i], 40 + i * 7);
+      const tm = new THREE.ShaderMaterial({ vertexShader: traceVs, fragmentShader: traceFs, transparent: true, depthWrite: false, uniforms: { uC: { value: new THREE.Color(p.ink) }, uW: { value: 0 }, uT: { value: 0 } } });
+      root.add(new THREE.Mesh(g, tm));
+      const labs = ends.slice(0, mob ? 3 : 6).map((e, j) => {
+        const s = sprite(smallTex(`0x${(0xd5e7a0 + i * 4099 + j * 977).toString(16)}`, p), 1.3, 0.24);
+        s.position.set(e.x + 0.2, 0.2, e.z);
+        s.material.opacity = 0;
+        root.add(s);
+        return s;
+      });
+      const rings = [1.5, 2.3].map((rad, j) => {
+        const rm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: wireVs, fragmentShader: ringFs, uniforms: { uC: { value: new THREE.Color(p.ink) }, uO: { value: 0 }, uT: { value: 0 }, uDash: { value: j ? 24 : 0 } } });
+        const m = new THREE.Mesh(new THREE.RingGeometry(rad, rad + (j ? 0.05 : 0.09), 72, 1), rm);
+        m.rotation.x = -Math.PI / 2;
+        m.position.set(RP[i].x, 0.03, RP[i].z);
+        root.add(m);
+        return { m, rm };
+      });
+      const bm = new THREE.MeshBasicMaterial({ color: p.ink, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+      const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 9, 6, 1, true), bm);
+      beam.position.set(RP[i].x, 4.5, RP[i].z);
+      root.add(beam);
+      return { tm, labs, rings, bm, beam };
+    });
+
+    if (!dark) {
+      root.add(new THREE.HemisphereLight("#ffffff", "#bdbdbd", 1.6));
+      const dl = new THREE.DirectionalLight("#ffffff", 1.4);
+      dl.position.set(-6, 12, 4);
+      root.add(dl);
+    }
+    return { root, floorM, routeW, sideW, nodes, ice, hacks };
+  }, [th, mob, dark]);
+
+  useEffect(() => {
+    scene.add(built.root);
+    return () => {
+      scene.remove(built.root);
+      built.root.traverse((o) => {
+        const m = o as THREE.Mesh;
+        m.geometry?.dispose();
+        const mt = m.material as THREE.Material | THREE.Material[] | undefined;
+        (Array.isArray(mt) ? mt : mt ? [mt] : []).forEach((x) => { (x as THREE.SpriteMaterial).map?.dispose(); x.dispose(); });
+      });
+    };
+  }, [built, scene]);
+
+  useFrame(({ clock, camera }) => {
+    const t = clock.elapsedTime;
+    const f = cl(cf.current, 0, ROUTE.length - 1);
+    built.floorM.uniforms.uCam.value.copy(camera.position);
+    built.floorM.uniforms.uFoc.value.copy(foc.current);
+    built.routeW.forEach((m, i) => { m.uniforms.uP.value = cl(f - i); m.uniforms.uT.value = t; });
+    built.sideW.forEach((m) => { m.uniforms.uT.value = t; });
+    built.nodes.forEach((n, i) => {
+      const w = cl(1 - Math.abs(f - i) * 1.6);
+      (n.tg.material as THREE.SpriteMaterial).opacity = w;
+      n.g.position.y = Math.sin(t * 2 + i) * 0.02 * w;
+    });
+    built.ice.forEach(({ k, pm, lb }) => {
+      const o = 1 - sm(cl((f - k - 0.35) * 3));
+      pm.uniforms.uT.value = t;
+      pm.uniforms.uO.value = o;
+      (lb.material as THREE.SpriteMaterial).opacity = o;
+    });
+    built.hacks.forEach((h, i) => {
+      const w = sm(cl(1 - Math.abs(f - i) * 1.25));
+      h.tm.uniforms.uW.value = w;
+      h.tm.uniforms.uT.value = t;
+      h.labs.forEach((s, j) => { (s.material as THREE.SpriteMaterial).opacity = cl(w * 2 - 1 - j * 0.05) * (0.7 + 0.3 * Math.sin(t * 9 + j)); });
+      h.rings.forEach(({ m, rm }, j) => {
+        rm.uniforms.uO.value = w * (j ? 0.7 : 0.9);
+        rm.uniforms.uT.value = t;
+        m.rotation.z = t * (j ? -0.25 : 0.4);
+        m.scale.setScalar(0.6 + 0.4 * w);
+      });
+      h.bm.opacity = w * (0.55 + 0.45 * Math.abs(Math.sin(t * 23 + i)));
+      h.beam.scale.set(1 + Math.sin(t * 40) * 0.3, Math.max(0.001, w), 1 + Math.sin(t * 40) * 0.3);
+      h.beam.position.y = 4.5 * w;
+    });
   });
-  const ink = dark ? "#ff8c2e" : "#141414";
-  return (
-    <group ref={g} position={[0, CY, 0]}>
-      <mesh>
-        <sphereGeometry args={[1.05, 64, 48]} />
-        <meshPhysicalMaterial color={dark ? "#555" : "#ffffff"} transmission={dark ? 0 : 1} thickness={1.4} roughness={dark ? 0.3 : 0.04} ior={1.45} clearcoat={1} envMapIntensity={dark ? 1 : 1.4} metalness={0} />
-      </mesh>
-      <mesh ref={tri} geometry={coneG} rotation-z={Math.PI}>
-        <meshStandardMaterial color={ink} emissive={ink} emissiveIntensity={dark ? 1 : 0.15} roughness={0.4} />
-      </mesh>
-      <mesh geometry={lineV}><meshBasicMaterial color={ink} transparent opacity={0.55} /></mesh>
-      <mesh geometry={lineH}><meshBasicMaterial color={ink} transparent opacity={0.55} /></mesh>
-      {[-3.6, 3.6].map((y) => <mesh key={y} geometry={tick} position={[0, y, 0]}><meshBasicMaterial color={ink} /></mesh>)}
-      {[-4, 4].map((x) => <mesh key={x} geometry={tick} position={[x, 0, 0]} rotation-z={Math.PI / 2}><meshBasicMaterial color={ink} /></mesh>)}
-    </group>
-  );
+  return null;
 }
 
-function Shards({ th }: { th: Th }) {
-  const grp = useRef<THREE.Group>(null);
-  const refs = useRef<(THREE.Mesh | null)[]>([]);
-  const t0 = useRef(-1);
-  const cur = useRef({ gx: 0, gy: 0 });
-  const wt = useRef(1);
-  const mats = useMemo(() => {
-    const gloss = new THREE.MeshPhysicalMaterial({ color: th === "dark" ? "#7a7a7a" : "#0a0a0b", roughness: th === "dark" ? 0.42 : 0.14, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.5 });
-    const cut = th === "dark"
-      ? new THREE.MeshStandardMaterial({ color: "#2a1400", emissive: "#ff8c2e", emissiveIntensity: 0.55, roughness: 0.5 })
-      : new THREE.MeshStandardMaterial({ color: "#e4e4e4", roughness: 0.55, metalness: 0 });
-    return [gloss, cut];
-  }, [th]);
-  const tq = useMemo(() => new THREE.Quaternion(), []);
-  const sq = useMemo(() => new THREE.Quaternion(), []);
-  useFrame(({ clock }, dt) => {
-    if (t0.current < 0) t0.current = clock.elapsedTime;
-    const intro = (st.reduce ? 1 : Math.min(1, (clock.elapsedTime - t0.current) / 2.6));
-    const bs = st.bs;
-    const f = Math.max(0, Math.min(bs.length - 1, st.f));
-    const i = Math.floor(f);
-    const ka = KEYS[bs[i]] ?? KEYS.hero;
-    const kb = KEYS[bs[Math.min(bs.length - 1, i + 1)]] ?? ka;
-    const t = f - i;
-    const A = FORMS[ka.f], B = FORMS[kb.f];
-    const amp = ka.f === kb.f ? 0 : ka.f === "core" || kb.f === "core" ? 2.2 : 1.5;
-    const time = st.reduce ? 0 : clock.elapsedTime;
-    const vort = (ka.f === "vortex" ? 1 - sm(t) : 0) + (kb.f === "vortex" ? sm(t) : 0);
-    const cw = (ka.f === "core" ? 1 - sm(t) : 0) + (kb.f === "core" ? sm(t) : 0);
-    wt.current = cw;
-    for (let n = 0; n < N; n++) {
-      const m = refs.current[n];
-      if (!m) continue;
-      const s = SH[n];
-      const e = sm(Math.min(1, Math.max(0, t * 1.6 - s.dl * 0.6)));
-      let p = lerp3(A.p[n], B.p[n], e);
-      const sc = Math.sin(Math.PI * e) * amp;
-      p = [p[0] + s.dir.x * sc, p[1] + s.dir.y * sc, p[2] + s.dir.z * sc];
-      tq.copy(A.q[n]).slerp(B.q[n], e);
-      if (sc) tq.multiply(sq.setFromAxisAngle(s.ax, Math.sin(Math.PI * e) * 2.4));
-      if (vort > 0.001) {
-        const a = time * 0.12 * vort;
-        const c = Math.cos(a), si = Math.sin(a);
-        p = [p[0] * c - p[2] * si, p[1], p[0] * si + p[2] * c];
-      }
-      if (cw > 0.001) {
-        const a = time * 0.1 * cw;
-        const c = Math.cos(a), si = Math.sin(a), dy = p[1] - CY;
-        p = [p[0] * c - dy * si, CY + p[0] * si + dy * c, p[2]];
-      }
-      if (!st.reduce) p[1] += Math.sin(time * 0.9 + n) * 0.025;
-      if (intro < 1) {
-        const ie = sm(Math.min(1, Math.max(0, intro * 1.5 - s.dl * 0.5)));
-        p = lerp3(BURST[n], p, ie);
-        tq.slerp(s.qr, 1 - ie);
-      }
-      m.position.set(p[0], p[1], p[2]);
-      m.quaternion.copy(tq);
-    }
-    const g = grp.current;
-    if (g) {
-      const gx = ka.gx + (kb.gx - ka.gx) * sm(t);
-      const gy = ka.gy + (kb.gy - ka.gy) * sm(t);
-      const k = 1 - Math.exp(-dt * 4);
-      cur.current.gx += (gx - cur.current.gx) * k;
-      cur.current.gy += (gy - cur.current.gy) * k;
-      g.position.x = cur.current.gx;
-      g.rotation.y = cur.current.gy + (st.reduce ? 0 : Math.sin(time * 0.25) * 0.3 * cw);
-    }
-  });
-  return (
-    <group ref={grp}>
-      {SH.map((s, n) => <mesh key={n} ref={(r) => { refs.current[n] = r; }} geometry={s.geo} material={mats} castShadow />)}
-      <Core th={th} wt={wt} />
-    </group>
-  );
-}
-
-function Rig() {
-  const { camera, size } = useThree();
-  const cur = useRef<{ cam: V3; look: V3 } | null>(null);
+function Rig({ mob }: { mob: boolean }) {
+  const { camera } = useThree();
   const ms = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
   const t0 = useRef(-1);
+  const pf = useRef(0);
   useEffect(() => {
     const mv = (e: PointerEvent) => { ms.current.tx = e.clientX / innerWidth - 0.5; ms.current.ty = e.clientY / innerHeight - 0.5; };
     addEventListener("pointermove", mv);
@@ -258,89 +396,82 @@ function Rig() {
   }, []);
   useFrame(({ clock }, dt) => {
     if (t0.current < 0) t0.current = clock.elapsedTime;
-    const intro = (st.reduce ? 1 : Math.min(1, (clock.elapsedTime - t0.current) / 3));
+    const intro = st.reduce ? 1 : sm(cl((clock.elapsedTime - t0.current) / 2.6));
     const bs = st.bs;
-    const f = Math.max(0, Math.min(bs.length - 1, st.f));
-    const i = Math.floor(f);
-    const a = KEYS[bs[i]] ?? KEYS.hero;
-    const b = KEYS[bs[Math.min(bs.length - 1, i + 1)]] ?? a;
-    const t = sm(f - i);
-    const tg = { cam: lerp3(a.cam, b.cam, t), look: lerp3(a.look, b.look, t) };
-    const my = (a.my ?? 0) + ((b.my ?? 0) - (a.my ?? 0)) * t;
-    const k = st.reduce ? 1 : 1 - Math.exp(-dt * 3.5);
-    cur.current = cur.current ? { cam: lerp3(cur.current.cam, tg.cam, k), look: lerp3(cur.current.look, tg.look, k) } : tg;
-    const c = cur.current;
+    const fb = cl(st.f, 0, bs.length - 1);
+    const i = Math.floor(fb);
+    const a = IDX[bs[i]] ?? 0;
+    const b = IDX[bs[Math.min(bs.length - 1, i + 1)]] ?? a;
+    const tg = a + (b - a) * sm(fb - i);
+    const k = st.reduce ? 1 : 1 - Math.exp(-dt * 3);
+    cf.current += (tg - cf.current) * k;
+    vel.current += (Math.abs(cf.current - pf.current) / Math.max(dt, 0.001) - vel.current) * Math.min(1, dt * 8);
+    pf.current = cf.current;
+    const f = cf.current;
+    const j = Math.min(ROUTE.length - 2, Math.floor(f));
+    const u = sm(cl(f - j));
+    const A = ROUTE[j], B = ROUTE[j + 1];
+    const pos = RP[j].clone().lerp(RP[j + 1], u);
+    const d = A.d + (B.d - A.d) * u;
+    const side = A.side + (B.side - A.side) * u;
+    foc.current.copy(pos);
+    const right = new THREE.Vector3(S2, 0, -S2);
+    const fwd = new THREE.Vector3(S2, 0, S2);
+    const look = pos.clone();
+    if (mob) look.add(fwd.clone().multiplyScalar(d * 0.2));
+    else look.add(right.clone().multiplyScalar(-d * 0.24 * side));
     const m = ms.current;
     m.x += (m.tx - m.x) * Math.min(1, dt * 2);
     m.y += (m.ty - m.y) * Math.min(1, dt * 2);
-    const mob = size.width < 900;
-    const ie = 1 - Math.pow(1 - intro, 3);
-    const ox = mob ? c.look[0] : 0;
-    camera.position.set(c.cam[0] - ox + m.x * 0.8, c.cam[1] - m.y * 0.4 + (1 - ie) * 1.5, c.cam[2] * (mob ? 1.75 : 1) + (1 - ie) * 6);
-    camera.lookAt(c.look[0] - ox, c.look[1] - (mob ? 1.5 - my : 0), c.look[2]);
+    const dir = new THREE.Vector3(1, 1.3, 1).normalize();
+    const dd = d * (mob ? 1.45 : 1) * (1 + (1 - intro) * 0.9);
+    const cam = look.clone().add(dir.multiplyScalar(dd)).add(right.multiplyScalar(m.x * 0.6)).add(new THREE.Vector3(0, -m.y * 0.4 + (1 - intro) * 4, 0));
+    camera.position.copy(cam);
+    camera.lookAt(look);
   });
   return null;
 }
 
-const dVs = `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
-const dFs = `uniform sampler2D tDiffuse;uniform vec2 uRes;varying vec2 vUv;
+const pVs = `varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
+const pFs = `uniform sampler2D tD;uniform vec2 uRes;uniform float uS;uniform float uDk;uniform float uT;varying vec2 vUv;
 float bay(vec2 p){int x=int(mod(p.x,4.)),y=int(mod(p.y,4.));int i=x+y*4;
 float m[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);return (m[i]+.5)/16.;}
-void main(){vec3 c=texture2D(tDiffuse,vUv).rgb;float l=dot(c,vec3(.299,.587,.114));l=smoothstep(.03,.5,l);
-vec2 px=floor(vUv*uRes);float on=step(bay(px),l);gl_FragColor=vec4(mix(vec3(0.),vec3(1.,.549,.18),on),1.);}`;
+float h(float n){return fract(sin(n)*43758.5453);}
+void main(){vec2 uv=vUv;float band=floor(uv.y*28.+floor(uT*18.)*7.);float g=step(.82,h(band))*uS;uv.x+=(h(band+3.)-.5)*.06*g;
+float o=uS*.012;vec3 c=vec3(texture2D(tD,uv+vec2(o,0.)).r,texture2D(tD,uv).g,texture2D(tD,uv-vec2(o,0.)).b);
+if(uDk>.5){float l=dot(c,vec3(.299,.587,.114));l=smoothstep(.03,.5,l);vec2 px=floor(vUv*uRes);c=mix(vec3(0.),vec3(1.,.549,.18),step(bay(px),l));}
+gl_FragColor=vec4(c,1.);}`;
 
-function Post({ dark }: { dark: boolean }) {
+function Post({ dark, mob }: { dark: boolean; mob: boolean }) {
   const { gl, size, scene, camera } = useThree();
-  const rt = useMemo(() => new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), []);
+  const rt = useMemo(() => new THREE.WebGLRenderTarget(4, 4, { samples: dark ? 0 : 4 }), [dark]);
   const q = useMemo(() => {
-    const m = new THREE.ShaderMaterial({ vertexShader: dVs, fragmentShader: dFs, uniforms: { tDiffuse: { value: rt.texture }, uRes: { value: new THREE.Vector2() } }, depthTest: false, depthWrite: false });
+    const m = new THREE.ShaderMaterial({ vertexShader: pVs, fragmentShader: pFs, uniforms: { tD: { value: rt.texture }, uRes: { value: new THREE.Vector2() }, uS: { value: 0 }, uDk: { value: 0 }, uT: { value: 0 } }, depthTest: false, depthWrite: false });
     const s = new THREE.Scene();
     s.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), m));
     return { s, m, c: new THREE.Camera() };
   }, [rt]);
-  useFrame(() => {
-    if (!dark) { gl.render(scene, camera); return; }
-    const w = Math.max(1, Math.floor(size.width / 3)), h = Math.max(1, Math.floor(size.height / 3));
-    if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
+  useEffect(() => () => rt.dispose(), [rt]);
+  useFrame(({ clock }) => {
+    const glitch = mob || st.reduce ? 0 : cl((vel.current - 0.35) * 0.9);
+    if (!dark && glitch < 0.01) { gl.setRenderTarget(null); gl.render(scene, camera); return; }
+    const dpr = gl.getPixelRatio();
+    const w = dark ? Math.max(1, Math.floor(size.width / 3)) : Math.floor(size.width * dpr);
+    const h = dark ? Math.max(1, Math.floor(size.height / 3)) : Math.floor(size.height * dpr);
+    if (rt.width !== w || rt.height !== h) {
+      rt.setSize(w, h);
+      rt.texture.minFilter = rt.texture.magFilter = dark ? THREE.NearestFilter : THREE.LinearFilter;
+    }
     q.m.uniforms.uRes.value.set(w, h);
+    q.m.uniforms.uS.value = glitch;
+    q.m.uniforms.uDk.value = dark ? 1 : 0;
+    q.m.uniforms.uT.value = clock.elapsedTime;
     gl.setRenderTarget(rt);
     gl.render(scene, camera);
     gl.setRenderTarget(null);
     gl.render(q.s, q.c);
   }, 1);
   return null;
-}
-
-const triG = new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0, 0.32), new THREE.Vector2(-0.28, -0.16), new THREE.Vector2(0.28, -0.16)]));
-const bigTri = (k: number) => new THREE.ShapeGeometry(new THREE.Shape([new THREE.Vector2(0, k), new THREE.Vector2(-k * 0.87, -k / 2), new THREE.Vector2(k * 0.87, -k / 2)]));
-const BT = [bigTri(9), bigTri(6)];
-
-function Marks({ th }: { th: Th }) {
-  const ink = th === "dark" ? "#ff8c2e" : "#141414";
-  return (
-    <group position={[0, 0.004, 0]} rotation-x={-Math.PI / 2}>
-      <mesh><ringGeometry args={[2.6, 2.63, 128]} /><meshBasicMaterial color={ink} transparent opacity={0.5} /></mesh>
-      <mesh><ringGeometry args={[3.4, 3.41, 128]} /><meshBasicMaterial color={ink} transparent opacity={0.25} /></mesh>
-      {[0, 1, 2].map((i) => {
-        const a = (i / 3) * Math.PI * 2 + Math.PI / 2;
-        return <mesh key={i} geometry={triG} position={[Math.cos(a) * 3.05, Math.sin(a) * 3.05, 0]} rotation-z={a - Math.PI / 2}><meshBasicMaterial color={ink} /></mesh>;
-      })}
-    </group>
-  );
-}
-
-function Backdrop({ th }: { th: Th }) {
-  if (th === "dark") return null;
-  return (
-    <group>
-      <mesh geometry={BT[0]} position={[-12, 7, -22]} rotation-z={0.3}><meshBasicMaterial color="#E7E7E7" fog={false} /></mesh>
-      <mesh geometry={BT[1]} position={[13, 3, -20]} rotation-z={Math.PI + 0.2}><meshBasicMaterial color="#E8E8E8" fog={false} /></mesh>
-    </group>
-  );
-}
-
-function Floor({ th }: { th: Th }) {
-  return <mesh rotation-x={-Math.PI / 2}><planeGeometry args={[120, 120]} /><meshStandardMaterial color={th === "dark" ? "#020202" : "#E9E9E9"} roughness={0.85} metalness={0} /></mesh>;
 }
 
 function Wake() {
@@ -359,26 +490,13 @@ function Scene({ th, mob }: { th: Th; mob: boolean }) {
   const { scene, invalidate } = useThree();
   useEffect(() => {
     scene.background = new THREE.Color(BG[th]);
-    scene.fog = new THREE.Fog(BG[th], 22, 60);
     invalidate();
   }, [th, scene, invalidate]);
   return (
     <>
-      <ambientLight intensity={th === "dark" ? 0.15 : 0.5} />
-      <directionalLight position={[5, 10, 6]} intensity={th === "dark" ? 1.2 : 1.6} />
-      <Environment resolution={256} frames={1}>
-        <Lightformer form="rect" intensity={4} position={[0, 8, 2]} rotation-x={Math.PI / 2} scale={[10, 4, 1]} />
-        <Lightformer form="rect" intensity={2.5} position={[-6, 3, 4]} rotation-y={Math.PI / 2.4} scale={[3, 8, 1]} />
-        <Lightformer form="rect" intensity={th === "dark" ? 3 : 1.5} color={th === "dark" ? "#ff8c2e" : "#ffffff"} position={[6, 3, -2]} rotation-y={-Math.PI / 2.2} scale={[2, 8, 1]} />
-        <Lightformer form="ring" intensity={1.2} position={[0, 2, 9]} scale={3} />
-      </Environment>
-      <Backdrop th={th} />
-      <Floor th={th} />
-      <Marks th={th} />
-      <ContactShadows position={[0, 0.01, 0]} scale={14} blur={2.6} far={6} opacity={th === "dark" ? 0.9 : 0.55} resolution={512} color="#000000" />
-      <Shards th={th} />
-      <Rig />
-      <Post dark={th === "dark"} />
+      <Net th={th} mob={mob} />
+      <Rig mob={mob} />
+      <Post dark={th === "dark"} mob={mob} />
       <Wake />
     </>
   );
@@ -403,8 +521,8 @@ export default function World() {
     <div className="gl" aria-hidden="true">
       <Canvas
         frameloop={red ? "demand" : "always"}
-        dpr={[1, mob ? 1.5 : 1.75]}
-        camera={{ fov: 28, near: 0.1, far: 120, position: [3.6, 1.1, 12.5] }}
+        dpr={[1, mob ? 1.25 : 1.75]}
+        camera={{ fov: 30, near: 0.5, far: 200, position: [12, 14, 12] }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
         onCreated={({ gl }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1; document.documentElement.dataset.gl = "ready"; }}
       >
