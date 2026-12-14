@@ -34,7 +34,6 @@ export default function Home() {
       <div className="frame" aria-hidden="true" />
       <main id="main">
         <section className="hero" id="home" data-k="hero" data-b="hero">
-          <p className="hero-id"><b>Henrique Arcangelo</b><span className="sm">{t.role}</span></p>
           <div className="hero-t">
             <h1><span className="ln">{t.h1a}</span><span className="ln dim">{t.h1b}</span></h1>
             <p className="p">{t.lead}</p>

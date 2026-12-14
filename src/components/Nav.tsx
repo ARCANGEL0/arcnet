@@ -7,6 +7,18 @@ import { st, sub } from "@/lib/st";
 import { LANGS, LNAME } from "@/lib/i18n";
 import { setLang, useLang, useT } from "@/lib/lang";
 
+const PX: [number, number][] = [
+  "...XXXXX...",
+  "..X.....X..",
+  "...XXXXX...",
+  ".....X.....",
+  "X...XXX...X",
+  "XX.XXXXX.XX",
+  "XXXXXXXXXXX",
+  ".XXX.X.XXX.",
+  "..X..X..X..",
+].flatMap((r, y) => r.split("").flatMap((c, x) => (c === "X" ? [[x, y] as [number, number]] : [])));
+
 export default function Nav() {
   const t = useT();
   const lang = useLang();
@@ -42,6 +54,12 @@ export default function Nav() {
 
   return (
     <header className="top">
+      <a className="logo" href="#home" aria-label="Arcangelo">
+        <svg className="lg-i" viewBox="0 0 11 9" shapeRendering="crispEdges" aria-hidden="true">
+          {PX.map(([x, y], i) => <rect key={i} x={x} y={y} width="1" height="1" />)}
+        </svg>
+        <span className="lg-t" data-t="ARCANGELO">ARCANGELO</span>
+      </a>
       <div className="top-r">
         <nav className="nl" aria-label={t.svcH}>
           {links.map(([id, l]) => <a key={id} href={`#${id}`} className={`chip${k === id ? " on" : ""}`} aria-current={k === id ? "location" : undefined}>{l}</a>)}
@@ -62,7 +80,9 @@ export default function Nav() {
           )}
         </div>
         <button className="chip flip" type="button" onClick={flip} aria-label={theme === "dark" ? t.toLight : t.toDark}>
-          <Ic n={theme === "dark" ? "moon" : "sun"} />
+          <svg className="fl-i" viewBox="0 0 8 8" shapeRendering="crispEdges" aria-hidden="true">
+            {theme === "dark" ? <circle cx="4" cy="4" r="3" fill="none" stroke="currentColor" strokeWidth="1" /> : <><rect x="0" y="0" width="3" height="3" /><rect x="5" y="0" width="3" height="3" /><rect x="0" y="5" width="3" height="3" /><rect x="5" y="5" width="3" height="3" /><rect x="3" y="3" width="2" height="2" /></>}
+          </svg>
         </button>
       </div>
     </header>
