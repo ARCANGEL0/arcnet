@@ -1,20 +1,19 @@
 "use client";
 import { useEffect, useState } from "react";
-import Px from "./Px";
+import Ic from "./Ic";
 import { CONTACT } from "@/lib/data";
 import { st, sub } from "@/lib/st";
 
-const LINKS: [string, string][] = [["services", "Services"], ["work", "Work"], ["reviews", "Reviews"], ["contact", "Contact"]];
-
-export default function Nav() {
+export default function Nav({ revs }: { revs: boolean }) {
   const [theme, setTheme] = useState<"light" | "dark">("light");
-  const [sect, setSect] = useState("hero");
+  const [k, setK] = useState("hero");
+  const links: [string, string][] = [["services", "Services"], ["work", "Work"], ...(revs ? [["reviews", "Reviews"] as [string, string]] : []), ["contact", "Contact"]];
 
   useEffect(() => {
     const t = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
     setTheme(t);
     st.theme = t;
-    return sub(() => setSect(st.sect));
+    return sub(() => setK(st.k));
   }, []);
 
   const flip = () => {
@@ -27,19 +26,14 @@ export default function Nav() {
 
   return (
     <header className="top">
-      <a className="brand" href="#home" aria-label="Henrique Arcangelo, back to top">
-        <Px n="halo" />
-        <span>Arcangelo</span>
-      </a>
-      <nav className="links-top" aria-label="Sections">
-        {LINKS.map(([id, l]) => <a key={id} href={`#${id}`} className={sect === id ? "on" : undefined} aria-current={sect === id ? "location" : undefined}>{l}</a>)}
+      <a className="brand" href="#home">Henrique Arcangelo</a>
+      <nav className="nl" aria-label="Sections">
+        {links.map(([id, l]) => <a key={id} href={`#${id}`} className={k === id ? "on" : undefined} aria-current={k === id ? "location" : undefined}>{l}</a>)}
       </nav>
       <div className="top-r">
-        <a className="term" href={CONTACT.terminal} target="_blank" rel="noopener">
-          <Px n="term" /><span>Terminal</span>
-        </a>
+        <a className="term" href={CONTACT.terminal} target="_blank" rel="noopener"><Ic n="term" /><span>Terminal</span></a>
         <button className="flip" type="button" onClick={flip} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
-          <Px n={theme === "dark" ? "moon" : "sun"} />
+          <Ic n={theme === "dark" ? "moon" : "sun"} />
         </button>
       </div>
     </header>
