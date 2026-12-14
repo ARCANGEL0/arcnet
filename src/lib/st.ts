@@ -9,6 +9,7 @@ export const st = {
   theme: "light" as "light" | "dark",
   reduce: false,
   mob: false,
+  go: ((y: number) => { scrollTo(0, y); }) as (y: number) => void,
 };
 
 export const sub = (f: Fn) => {

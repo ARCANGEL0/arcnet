@@ -4,7 +4,7 @@ import Drive from "@/components/Drive";
 import Hud from "@/components/Hud";
 import Nav from "@/components/Nav";
 import Rv from "@/components/Rv";
-import Board from "@/components/Board";
+import Helix from "@/components/Helix";
 import Car from "@/components/Car";
 import CopyMail from "@/components/CopyMail";
 import { CONTACT, REVIEWS, SERVICES } from "@/lib/data";
@@ -15,7 +15,7 @@ const ini = (n: string) => n.split(" ").map((w) => w[0]).join("").slice(0, 2).to
 
 export default function Home() {
   const t = useT();
-  const revs = REVIEWS.length ? REVIEWS : t.samp.map((q) => ({ q, who: t.who, role: t.wrole }));
+  const revs = (REVIEWS.length ? REVIEWS : t.samp.map((q) => ({ q, who: t.who, role: t.wrole }))).slice(0, 5);
   const sample = !REVIEWS.length;
   const lab = (k: string) => k === "gh" ? "GitHub" : k === "pypi" ? "PyPI" : t.lk[k as "site" | "api" | "term"];
   const out: [string, string, string][] = [
@@ -37,6 +37,7 @@ export default function Home() {
       <main id="main">
         <section className="hero" id="home" data-k="hero" data-b="hero">
           <div className="hero-t">
+            <p className="sm kick">{t.role}</p>
             <h1><span className="ln">{t.h1a}</span><span className="ln dim">{t.h1b}</span></h1>
             <p className="p">{t.lead}</p>
           </div>
@@ -50,7 +51,7 @@ export default function Home() {
               <h2 data-rv="">{t.svcH}</h2>
               <p className="p">{t.svcSub}</p>
             </header>
-            <Board />
+            <Helix />
           </div>
           {SERVICES.map((s, i) => (
             <article className="sv-b" key={s.id} id={`s-${s.id}`} data-b={s.code}>
@@ -58,7 +59,7 @@ export default function Home() {
                 <p className="sm">{t.stage} {i + 1}</p>
                 <h3>{t.svc[i].t}</h3>
                 <p className="p">{t.svc[i].d}</p>
-                <ul className="dia">{t.svc[i].get.map((g) => <li key={g}>{g}</li>)}</ul>
+                <ul className="dia">{t.svc[i].it.map((g) => <li key={g.t}><b>{g.t}</b> {g.d}</li>)}</ul>
                 <p className="sm">{t.stack}: {s.stack}</p>
               </div>
             </article>
@@ -91,27 +92,25 @@ export default function Home() {
           <Car />
         </section>
 
-        <section className="rv" id="reviews" data-k="reviews" data-b="revs" data-hold="">
-          <div className="rv-pin">
-            <header className="rv-h">
-              <span className="ghost" aria-hidden="true">04</span>
-              <h2 data-rv="">{t.revH}</h2>
-              <p className="rv-n">{sample ? <><span className="tag">{t.sample}</span><span className="sm">{t.sampleNote}</span></> : <span className="sm">{revs.length} {t.revN}</span>}</p>
-            </header>
-            <div className="rv-vp">
-              <ul className="rv-tr">
-                {revs.map((r, i) => (
-                  <li key={i} className="card rc br">
-                    <div className="card-h"><span className="stars" aria-hidden="true">{sample ? "☆☆☆☆☆" : "★★★★★"}</span>{sample && <span className="tag">{t.sample}</span>}</div>
-                    <blockquote><p>{r.q}</p></blockquote>
-                    <div className="who">
-                      <span className="av" aria-hidden="true">{ini(r.who)}</span>
-                      <p><b>{r.who}</b><span className="sm">{r.role}</span></p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
+        <section className="rv" id="reviews" data-k="reviews" data-b="revs">
+          <header className="rv-h">
+            <span className="ghost" aria-hidden="true">04</span>
+            <h2 data-rv="">{t.revH}</h2>
+            <p className="rv-n">{sample ? <><span className="tag">{t.sample}</span><span className="sm">{t.sampleNote}</span></> : <span className="sm">{revs.length} {t.revN}</span>}</p>
+          </header>
+          <div className="rq">
+            <ul className="rq-t">
+              {[...revs, ...revs].map((r, i) => (
+                <li key={i} className="rc" aria-hidden={i >= revs.length || undefined}>
+                  <div className="card-h"><span className="stars" aria-hidden="true">{sample ? "☆☆☆☆☆" : "★★★★★"}</span><span className="sm">{String((i % revs.length) + 1).padStart(2, "0")} / {String(revs.length).padStart(2, "0")}</span></div>
+                  <blockquote><p>{r.q}</p></blockquote>
+                  <div className="who">
+                    <span className="av" aria-hidden="true">{ini(r.who)}</span>
+                    <p><b>{r.who}</b><span className="sm">{r.role}</span></p>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 

@@ -12,10 +12,10 @@ export const CONTACT = {
 export type Svc = { id: string; code: string; stack: string };
 
 export const SERVICES: Svc[] = [
-  { id: "web", code: "s0", stack: "Next.js, React, Three.js" },
-  { id: "app", code: "s1", stack: "React, Flutter, React Native" },
-  { id: "api", code: "s2", stack: "Node.js, Python, Go, SQL" },
-  { id: "sec", code: "s3", stack: "OWASP Top 10, OSINT, code review" },
+  { id: "web", code: "s0", stack: "Next.js, React, Three.js, Laravel" },
+  { id: "app", code: "s1", stack: "Flutter, React Native, React, Firebase" },
+  { id: "ai", code: "s2", stack: "Python, Node.js, MCP, LLM APIs" },
+  { id: "sec", code: "s3", stack: "Linux, Windows Server, Docker, SIEM" },
 ];
 
 export type Proj = { id: string; name: string; tags: string[]; img?: string; dom?: string; links: [string, string][] };

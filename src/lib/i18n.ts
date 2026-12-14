@@ -14,7 +14,7 @@ export type Dict = {
   nav: { services: string; process: string; work: string; reviews: string; contact: string; terminal: string };
   intro: string; top: string; place: string; toLight: string; toDark: string; lang: string; subj: string;
   lk: { site: string; api: string; term: string };
-  svc: { t: string; d: string; get: string[] }[];
+  svc: { t: string; d: string; it: { t: string; d: string }[] }[];
   steps: { t: string; d: string }[];
   proj: Record<string, Pj>;
   samp: string[]; who: string; wrole: string;
@@ -22,13 +22,13 @@ export type Dict = {
 
 const en: Dict = {
   skip: "Skip to content",
-  role: "Web developer / Porto, Portugal",
-  h1a: "I build the software",
-  h1b: "your business runs on.",
-  lead: "Websites, web apps and APIs for companies. I design them, build them and test their security before they go live.",
+  role: "Henrique Arcangelo / English, Português, Español",
+  h1a: "Freelance developer",
+  h1b: "for web, apps and AI.",
+  lead: "Websites, mobile apps, dashboards and AI automations for companies and startups. Everything gets a security check before launch, and you work with me directly from the first call to the handover.",
   scroll: "Scroll",
   svcH: "Services",
-  svcSub: "Scroll to follow the route, or pick a node.",
+  svcSub: "Scroll along the helix, or pick a node.",
   stage: "Stage",
   stack: "Stack",
   stepsH: "How a project runs",
@@ -63,10 +63,10 @@ const en: Dict = {
   subj: "Project enquiry",
   lk: { site: "Visit site", api: "Visit API", term: "Open terminal" },
   svc: [
-    { t: "Websites", d: "Company sites, landing pages and portfolios that load fast and are easy for you to update.", get: ["Design and build", "CMS you can edit", "Hosting and domain setup"] },
-    { t: "Web and mobile apps", d: "Dashboards, client portals, booking systems and mobile apps, from the first prototype to the store release.", get: ["Accounts and payments", "Admin panel", "iOS and Android builds"] },
-    { t: "APIs and AI features", d: "Backends, integrations with the tools you already use, and AI assistants that work with your own data.", get: ["REST APIs", "Third-party integrations", "LLM agents and MCP servers"] },
-    { t: "Security testing", d: "A penetration test of your web app before launch or after a big change, with a written report of what I found and how to fix it.", get: ["Web app pentest", "Code review", "Fix verification"] },
+    { t: "Web", d: "Sites that load fast, look sharp and are easy to update.", it: [{ t: "Websites", d: "Company sites, landing pages and portfolios with a CMS you can edit yourself." }, { t: "Premium frontend", d: "Custom interfaces with motion, 3D and details that make a brand stand out." }, { t: "E-commerce", d: "Online stores with payments, stock, shipping and an admin you can run." }] },
+    { t: "Apps and panels", d: "Software your team and your customers use every day.", it: [{ t: "Mobile apps", d: "iOS and Android apps built with Flutter or React Native and published to the stores." }, { t: "Dashboards and admin panels", d: "Your data and operations on one screen, with roles, reports and exports." }, { t: "Client portals", d: "Booking systems, customer areas and internal tools built around how you work." }] },
+    { t: "AI and automation", d: "Less manual work, and tools that talk to each other.", it: [{ t: "AI agents and automation", d: "Agents and workflows that take over repetitive tasks, on the models you prefer." }, { t: "API and MCP integrations", d: "REST APIs, MCP servers and links between the tools you already use." }, { t: "Chatbots", d: "Assistants for your site or WhatsApp that answer from your own documents." }] },
+    { t: "Security and systems", d: "Keeping what you built safe and running.", it: [{ t: "Penetration testing", d: "A test of your web app or network, with a written report and the fixes." }, { t: "Security monitoring", d: "Logs, alerts and SIEM setup, so an attack gets noticed while it happens." }, { t: "System administration", d: "Windows and Linux servers, Docker, backups and deploys set up properly." }, { t: "Maintenance and support", d: "Updates, fixes and help after launch, in English, Portuguese or Spanish." }] },
   ],
   steps: [
     { t: "First call", d: "We go through what you need, who will use it and when it has to be ready." },
@@ -96,13 +96,13 @@ const en: Dict = {
 
 const pt: Dict = {
   skip: "Saltar para o conteúdo",
-  role: "Programador web / Porto, Portugal",
-  h1a: "Desenvolvo o software",
-  h1b: "de que o seu negócio depende.",
-  lead: "Sites, aplicações web e APIs para empresas. Desenho, desenvolvo e testo a segurança de tudo antes de ir para o ar.",
+  role: "Henrique Arcangelo / English, Português, Español",
+  h1a: "Programador freelancer",
+  h1b: "para web, apps e IA.",
+  lead: "Sites, aplicações móveis, dashboards e automações com IA para empresas e startups. Tudo passa por uma verificação de segurança antes de ir para o ar, e fala diretamente comigo desde a primeira chamada até à entrega.",
   scroll: "Deslize",
   svcH: "Serviços",
-  svcSub: "Deslize para seguir a rota, ou escolha um nó.",
+  svcSub: "Deslize ao longo da hélice, ou escolha um nó.",
   stage: "Etapa",
   stack: "Tecnologias",
   stepsH: "Como corre um projeto",
@@ -137,10 +137,10 @@ const pt: Dict = {
   subj: "Pedido de projeto",
   lk: { site: "Visitar site", api: "Ver API", term: "Abrir terminal" },
   svc: [
-    { t: "Sites", d: "Sites de empresa, landing pages e portefólios que carregam depressa e que consegue atualizar sozinho.", get: ["Design e desenvolvimento", "CMS que pode editar", "Alojamento e domínio"] },
-    { t: "Aplicações web e móveis", d: "Dashboards, portais de cliente, sistemas de reservas e apps móveis, do primeiro protótipo à publicação na loja.", get: ["Contas e pagamentos", "Painel de administração", "Versões iOS e Android"] },
-    { t: "APIs e funcionalidades de IA", d: "Backends, integrações com as ferramentas que já usa e assistentes de IA que trabalham com os seus próprios dados.", get: ["APIs REST", "Integrações com terceiros", "Agentes LLM e servidores MCP"] },
-    { t: "Testes de segurança", d: "Um teste de intrusão à sua aplicação web antes do lançamento ou depois de uma grande alteração, com um relatório escrito do que encontrei e de como corrigir.", get: ["Pentest de aplicação web", "Revisão de código", "Verificação das correções"] },
+    { t: "Web", d: "Sites rápidos, bonitos e fáceis de atualizar.", it: [{ t: "Sites", d: "Sites de empresa, landing pages e portfólios com um CMS que pode editar sozinho." }, { t: "Frontend premium", d: "Interfaces à medida com animação, 3D e detalhes que fazem uma marca sobressair." }, { t: "E-commerce", d: "Lojas online com pagamentos, stock, envios e uma área de gestão simples." }] },
+    { t: "Apps e painéis", d: "Software que a sua equipa e os seus clientes usam todos os dias.", it: [{ t: "Aplicações móveis", d: "Apps iOS e Android feitas em Flutter ou React Native e publicadas nas lojas." }, { t: "Dashboards e painéis de gestão", d: "Os seus dados e operações num só ecrã, com permissões, relatórios e exportações." }, { t: "Portais de cliente", d: "Sistemas de reservas, áreas de cliente e ferramentas internas à medida da sua forma de trabalhar." }] },
+    { t: "IA e automação", d: "Menos trabalho manual, e ferramentas que falam entre si.", it: [{ t: "Agentes de IA e automação", d: "Agentes e fluxos que tratam das tarefas repetitivas, com os modelos que preferir." }, { t: "Integrações de API e MCP", d: "APIs REST, servidores MCP e ligações entre as ferramentas que já usa." }, { t: "Chatbots", d: "Assistentes para o seu site ou WhatsApp que respondem a partir dos seus documentos." }] },
+    { t: "Segurança e sistemas", d: "Manter o que construiu seguro e a funcionar.", it: [{ t: "Testes de intrusão", d: "Um teste à sua aplicação web ou rede, com relatório escrito e as correções." }, { t: "Monitorização de segurança", d: "Logs, alertas e SIEM configurados, para que um ataque seja visto enquanto acontece." }, { t: "Administração de sistemas", d: "Servidores Windows e Linux, Docker, backups e deploys bem configurados." }, { t: "Manutenção e suporte", d: "Atualizações, correções e ajuda depois do lançamento, em português, inglês ou espanhol." }] },
   ],
   steps: [
     { t: "Primeira chamada", d: "Falamos sobre o que precisa, quem vai usar e quando tem de estar pronto." },
@@ -170,13 +170,13 @@ const pt: Dict = {
 
 const es: Dict = {
   skip: "Saltar al contenido",
-  role: "Desarrollador web / Oporto, Portugal",
-  h1a: "Construyo el software",
-  h1b: "del que depende tu negocio.",
-  lead: "Webs, aplicaciones web y APIs para empresas. Las diseño, las desarrollo y pruebo su seguridad antes de publicarlas.",
+  role: "Henrique Arcangelo / English, Português, Español",
+  h1a: "Desarrollador freelance",
+  h1b: "para web, apps e IA.",
+  lead: "Webs, apps móviles, paneles y automatizaciones con IA para empresas y startups. Todo pasa una revisión de seguridad antes del lanzamiento, y trabajas directamente conmigo desde la primera llamada hasta la entrega.",
   scroll: "Desliza",
   svcH: "Servicios",
-  svcSub: "Desliza para seguir la ruta o elige un nodo.",
+  svcSub: "Desliza a lo largo de la hélice o elige un nodo.",
   stage: "Etapa",
   stack: "Tecnologías",
   stepsH: "Cómo funciona un proyecto",
@@ -211,10 +211,10 @@ const es: Dict = {
   subj: "Consulta de proyecto",
   lk: { site: "Visitar web", api: "Ver API", term: "Abrir terminal" },
   svc: [
-    { t: "Webs", d: "Webs corporativas, landing pages y portfolios que cargan rápido y que puedes actualizar tú mismo.", get: ["Diseño y desarrollo", "CMS que puedes editar", "Hosting y dominio"] },
-    { t: "Apps web y móviles", d: "Paneles, portales de clientes, sistemas de reservas y apps móviles, desde el primer prototipo hasta la publicación en la tienda.", get: ["Cuentas y pagos", "Panel de administración", "Versiones para iOS y Android"] },
-    { t: "APIs y funciones de IA", d: "Backends, integraciones con las herramientas que ya usas y asistentes de IA que trabajan con tus propios datos.", get: ["APIs REST", "Integraciones con terceros", "Agentes LLM y servidores MCP"] },
-    { t: "Pruebas de seguridad", d: "Una prueba de penetración de tu aplicación web antes del lanzamiento o tras un cambio importante, con un informe escrito de lo que encontré y de cómo corregirlo.", get: ["Pentest de aplicaciones web", "Revisión de código", "Verificación de correcciones"] },
+    { t: "Web", d: "Webs rápidas, cuidadas y fáciles de actualizar.", it: [{ t: "Sitios web", d: "Webs de empresa, landing pages y portfolios con un CMS que puedes editar tú." }, { t: "Frontend premium", d: "Interfaces a medida con animación, 3D y detalles que hacen destacar una marca." }, { t: "E-commerce", d: "Tiendas online con pagos, stock, envíos y un panel fácil de gestionar." }] },
+    { t: "Apps y paneles", d: "Software que tu equipo y tus clientes usan cada día.", it: [{ t: "Apps móviles", d: "Apps para iOS y Android hechas con Flutter o React Native y publicadas en las tiendas." }, { t: "Dashboards y paneles de administración", d: "Tus datos y operaciones en una pantalla, con roles, informes y exportaciones." }, { t: "Portales de cliente", d: "Sistemas de reservas, áreas de cliente y herramientas internas pensadas para tu forma de trabajar." }] },
+    { t: "IA y automatización", d: "Menos trabajo manual, y herramientas que hablan entre sí.", it: [{ t: "Agentes de IA y automatización", d: "Agentes y flujos que se encargan de las tareas repetitivas, con los modelos que prefieras." }, { t: "Integraciones de API y MCP", d: "APIs REST, servidores MCP y conexiones entre las herramientas que ya usas." }, { t: "Chatbots", d: "Asistentes para tu web o WhatsApp que responden con tus propios documentos." }] },
+    { t: "Seguridad y sistemas", d: "Que lo que has construido siga seguro y funcionando.", it: [{ t: "Pruebas de penetración", d: "Una prueba de tu aplicación web o red, con informe escrito y las correcciones." }, { t: "Monitorización de seguridad", d: "Logs, alertas y SIEM configurados, para detectar un ataque mientras ocurre." }, { t: "Administración de sistemas", d: "Servidores Windows y Linux, Docker, copias de seguridad y despliegues bien montados." }, { t: "Mantenimiento y soporte", d: "Actualizaciones, arreglos y ayuda después del lanzamiento, en español, inglés o portugués." }] },
   ],
   steps: [
     { t: "Primera llamada", d: "Hablamos de lo que necesitas, de quién lo va a usar y de cuándo tiene que estar listo." },
@@ -244,13 +244,13 @@ const es: Dict = {
 
 const de: Dict = {
   skip: "Zum Inhalt springen",
-  role: "Webentwickler / Porto, Portugal",
-  h1a: "Ich entwickle die Software,",
-  h1b: "auf der Ihr Unternehmen läuft.",
-  lead: "Websites, Web-Apps und APIs für Unternehmen. Ich gestalte und entwickle sie und teste ihre Sicherheit, bevor sie live gehen.",
+  role: "Henrique Arcangelo / English, Português, Español",
+  h1a: "Freelance-Entwickler",
+  h1b: "für Web, Apps und KI.",
+  lead: "Websites, mobile Apps, Dashboards und KI-Automatisierungen für Unternehmen und Startups. Vor dem Launch wird alles auf Sicherheit geprüft, und Sie arbeiten vom ersten Gespräch bis zur Übergabe direkt mit mir.",
   scroll: "Scrollen",
   svcH: "Leistungen",
-  svcSub: "Scrollen Sie die Route entlang oder wählen Sie einen Knoten.",
+  svcSub: "Scrollen Sie an der Helix entlang oder wählen Sie einen Knoten.",
   stage: "Stufe",
   stack: "Technik",
   stepsH: "So läuft ein Projekt ab",
@@ -285,10 +285,10 @@ const de: Dict = {
   subj: "Projektanfrage",
   lk: { site: "Website ansehen", api: "API ansehen", term: "Terminal öffnen" },
   svc: [
-    { t: "Websites", d: "Firmenwebsites, Landingpages und Portfolios, die schnell laden und die Sie selbst pflegen können.", get: ["Design und Umsetzung", "CMS zum Selbstbearbeiten", "Hosting und Domain"] },
-    { t: "Web- und Mobile-Apps", d: "Dashboards, Kundenportale, Buchungssysteme und mobile Apps, vom ersten Prototyp bis zur Veröffentlichung im Store.", get: ["Konten und Zahlungen", "Admin-Bereich", "iOS- und Android-Builds"] },
-    { t: "APIs und KI-Funktionen", d: "Backends, Anbindungen an die Tools, die Sie schon nutzen, und KI-Assistenten, die mit Ihren eigenen Daten arbeiten.", get: ["REST-APIs", "Anbindung von Drittanbietern", "LLM-Agenten und MCP-Server"] },
-    { t: "Sicherheitstests", d: "Ein Penetrationstest Ihrer Web-App vor dem Start oder nach einer großen Änderung, mit einem schriftlichen Bericht über die Funde und wie man sie behebt.", get: ["Web-App-Pentest", "Code-Review", "Prüfung der Fixes"] },
+    { t: "Web", d: "Schnelle, saubere Websites, die Sie leicht selbst pflegen.", it: [{ t: "Websites", d: "Firmenseiten, Landingpages und Portfolios mit einem CMS, das Sie selbst bearbeiten." }, { t: "Premium-Frontend", d: "Individuelle Oberflächen mit Animation, 3D und Details, die eine Marke hervorheben." }, { t: "E-Commerce", d: "Onlineshops mit Zahlungen, Lager, Versand und einer einfachen Verwaltung." }] },
+    { t: "Apps und Panels", d: "Software, die Ihr Team und Ihre Kunden jeden Tag nutzen.", it: [{ t: "Mobile Apps", d: "iOS- und Android-Apps mit Flutter oder React Native, veröffentlicht in den Stores." }, { t: "Dashboards und Admin-Panels", d: "Ihre Daten und Abläufe auf einem Bildschirm, mit Rollen, Berichten und Exporten." }, { t: "Kundenportale", d: "Buchungssysteme, Kundenbereiche und interne Tools, passend zu Ihren Abläufen." }] },
+    { t: "KI und Automatisierung", d: "Weniger Handarbeit und Tools, die miteinander reden.", it: [{ t: "KI-Agenten und Automatisierung", d: "Agenten und Workflows, die wiederkehrende Aufgaben übernehmen, mit den Modellen Ihrer Wahl." }, { t: "API- und MCP-Integrationen", d: "REST-APIs, MCP-Server und Verbindungen zwischen den Tools, die Sie schon nutzen." }, { t: "Chatbots", d: "Assistenten für Ihre Website oder WhatsApp, die mit Ihren eigenen Dokumenten antworten." }] },
+    { t: "Sicherheit und Systeme", d: "Damit das Gebaute sicher bleibt und läuft.", it: [{ t: "Penetrationstests", d: "Ein Test Ihrer Web-App oder Ihres Netzwerks, mit schriftlichem Bericht und den Korrekturen." }, { t: "Sicherheitsmonitoring", d: "Logs, Alarme und SIEM eingerichtet, damit ein Angriff bemerkt wird, während er passiert." }, { t: "Systemadministration", d: "Windows- und Linux-Server, Docker, Backups und Deployments sauber eingerichtet." }, { t: "Wartung und Support", d: "Updates, Fehlerbehebungen und Hilfe nach dem Launch, auf Englisch, Portugiesisch oder Spanisch." }] },
   ],
   steps: [
     { t: "Erstes Gespräch", d: "Wir klären, was Sie brauchen, wer es nutzt und wann es fertig sein muss." },
@@ -318,13 +318,13 @@ const de: Dict = {
 
 const fr: Dict = {
   skip: "Aller au contenu",
-  role: "Développeur web / Porto, Portugal",
-  h1a: "Je crée le logiciel",
-  h1b: "qui fait tourner votre entreprise.",
-  lead: "Sites, applications web et API pour les entreprises. Je les conçois, je les développe et je teste leur sécurité avant la mise en ligne.",
+  role: "Henrique Arcangelo / English, Português, Español",
+  h1a: "Développeur freelance",
+  h1b: "pour le web, les apps et l'IA.",
+  lead: "Sites web, applications mobiles, tableaux de bord et automatisations IA pour entreprises et startups. Tout passe un contrôle de sécurité avant la mise en ligne, et vous travaillez directement avec moi du premier appel à la livraison.",
   scroll: "Défiler",
   svcH: "Services",
-  svcSub: "Faites défiler pour suivre le parcours, ou choisissez un nœud.",
+  svcSub: "Faites défiler le long de l'hélice, ou choisissez un nœud.",
   stage: "Étape",
   stack: "Technologies",
   stepsH: "Le déroulé d'un projet",
@@ -359,10 +359,10 @@ const fr: Dict = {
   subj: "Demande de projet",
   lk: { site: "Voir le site", api: "Voir l'API", term: "Ouvrir le terminal" },
   svc: [
-    { t: "Sites web", d: "Sites d'entreprise, landing pages et portfolios qui chargent vite et que vous mettez à jour vous-même.", get: ["Design et développement", "CMS modifiable", "Hébergement et nom de domaine"] },
-    { t: "Applications web et mobiles", d: "Tableaux de bord, portails clients, systèmes de réservation et apps mobiles, du premier prototype à la publication sur les stores.", get: ["Comptes et paiements", "Back-office", "Versions iOS et Android"] },
-    { t: "API et fonctions d'IA", d: "Backends, intégrations avec les outils que vous utilisez déjà, et assistants IA qui travaillent avec vos propres données.", get: ["API REST", "Intégrations tierces", "Agents LLM et serveurs MCP"] },
-    { t: "Tests de sécurité", d: "Un test d'intrusion de votre application web avant le lancement ou après une grosse modification, avec un rapport écrit de ce que j'ai trouvé et de la façon de le corriger.", get: ["Pentest d'application web", "Revue de code", "Vérification des correctifs"] },
+    { t: "Web", d: "Des sites rapides, soignés et faciles à mettre à jour.", it: [{ t: "Sites web", d: "Sites d'entreprise, landing pages et portfolios avec un CMS que vous modifiez vous-même." }, { t: "Frontend premium", d: "Interfaces sur mesure avec animation, 3D et détails qui font ressortir une marque." }, { t: "E-commerce", d: "Boutiques en ligne avec paiements, stock, livraison et une administration simple." }] },
+    { t: "Apps et tableaux de bord", d: "Des logiciels que votre équipe et vos clients utilisent chaque jour.", it: [{ t: "Applications mobiles", d: "Apps iOS et Android faites avec Flutter ou React Native et publiées sur les stores." }, { t: "Tableaux de bord et back-offices", d: "Vos données et opérations sur un seul écran, avec rôles, rapports et exports." }, { t: "Portails clients", d: "Systèmes de réservation, espaces clients et outils internes adaptés à votre façon de travailler." }] },
+    { t: "IA et automatisation", d: "Moins de travail manuel, et des outils qui se parlent.", it: [{ t: "Agents IA et automatisation", d: "Agents et workflows qui prennent en charge les tâches répétitives, avec les modèles de votre choix." }, { t: "Intégrations API et MCP", d: "APIs REST, serveurs MCP et liaisons entre les outils que vous utilisez déjà." }, { t: "Chatbots", d: "Assistants pour votre site ou WhatsApp qui répondent à partir de vos propres documents." }] },
+    { t: "Sécurité et systèmes", d: "Pour que ce que vous avez construit reste sûr et en marche.", it: [{ t: "Tests d'intrusion", d: "Un test de votre application web ou de votre réseau, avec un rapport écrit et les correctifs." }, { t: "Surveillance de sécurité", d: "Logs, alertes et SIEM configurés, pour repérer une attaque pendant qu'elle a lieu." }, { t: "Administration système", d: "Serveurs Windows et Linux, Docker, sauvegardes et déploiements bien configurés." }, { t: "Maintenance et support", d: "Mises à jour, corrections et aide après le lancement, en anglais, portugais ou espagnol." }] },
   ],
   steps: [
     { t: "Premier appel", d: "On fait le point sur votre besoin, sur qui va l'utiliser et sur la date à tenir." },
@@ -392,13 +392,13 @@ const fr: Dict = {
 
 const it: Dict = {
   skip: "Vai al contenuto",
-  role: "Sviluppatore web / Porto, Portogallo",
-  h1a: "Costruisco il software",
-  h1b: "su cui gira la tua azienda.",
-  lead: "Siti, web app e API per aziende. Li progetto, li sviluppo e ne verifico la sicurezza prima che vadano online.",
+  role: "Henrique Arcangelo / English, Português, Español",
+  h1a: "Sviluppatore freelance",
+  h1b: "per web, app e IA.",
+  lead: "Siti web, app mobili, dashboard e automazioni con l'IA per aziende e startup. Tutto passa un controllo di sicurezza prima del lancio, e lavori direttamente con me dalla prima chiamata alla consegna.",
   scroll: "Scorri",
   svcH: "Servizi",
-  svcSub: "Scorri per seguire il percorso, oppure scegli un nodo.",
+  svcSub: "Scorri lungo l'elica, oppure scegli un nodo.",
   stage: "Fase",
   stack: "Tecnologie",
   stepsH: "Come si svolge un progetto",
@@ -433,10 +433,10 @@ const it: Dict = {
   subj: "Richiesta di progetto",
   lk: { site: "Visita il sito", api: "Vedi l'API", term: "Apri il terminale" },
   svc: [
-    { t: "Siti web", d: "Siti aziendali, landing page e portfolio che si caricano in fretta e che puoi aggiornare da solo.", get: ["Design e sviluppo", "CMS modificabile", "Hosting e dominio"] },
-    { t: "App web e mobile", d: "Dashboard, portali clienti, sistemi di prenotazione e app mobile, dal primo prototipo alla pubblicazione sugli store.", get: ["Account e pagamenti", "Pannello di amministrazione", "Build iOS e Android"] },
-    { t: "API e funzioni di IA", d: "Backend, integrazioni con gli strumenti che usi già e assistenti IA che lavorano con i tuoi dati.", get: ["API REST", "Integrazioni con terze parti", "Agenti LLM e server MCP"] },
-    { t: "Test di sicurezza", d: "Un penetration test della tua web app prima del lancio o dopo una modifica importante, con un report scritto di cosa ho trovato e di come correggerlo.", get: ["Pentest di web app", "Revisione del codice", "Verifica delle correzioni"] },
+    { t: "Web", d: "Siti veloci, curati e facili da aggiornare.", it: [{ t: "Siti web", d: "Siti aziendali, landing page e portfolio con un CMS che puoi modificare da solo." }, { t: "Frontend premium", d: "Interfacce su misura con animazioni, 3D e dettagli che fanno risaltare un marchio." }, { t: "E-commerce", d: "Negozi online con pagamenti, magazzino, spedizioni e un pannello semplice da gestire." }] },
+    { t: "App e pannelli", d: "Software che il tuo team e i tuoi clienti usano ogni giorno.", it: [{ t: "App mobili", d: "App iOS e Android fatte con Flutter o React Native e pubblicate negli store." }, { t: "Dashboard e pannelli di amministrazione", d: "I tuoi dati e le tue operazioni in una schermata, con ruoli, report ed esportazioni." }, { t: "Portali clienti", d: "Sistemi di prenotazione, aree clienti e strumenti interni pensati per il tuo modo di lavorare." }] },
+    { t: "IA e automazione", d: "Meno lavoro manuale, e strumenti che parlano tra loro.", it: [{ t: "Agenti IA e automazione", d: "Agenti e flussi che si occupano dei compiti ripetitivi, con i modelli che preferisci." }, { t: "Integrazioni API e MCP", d: "API REST, server MCP e collegamenti tra gli strumenti che usi già." }, { t: "Chatbot", d: "Assistenti per il tuo sito o WhatsApp che rispondono a partire dai tuoi documenti." }] },
+    { t: "Sicurezza e sistemi", d: "Perché quello che hai costruito resti sicuro e attivo.", it: [{ t: "Penetration test", d: "Un test della tua app web o della tua rete, con un report scritto e le correzioni." }, { t: "Monitoraggio della sicurezza", d: "Log, allarmi e SIEM configurati, per accorgersi di un attacco mentre avviene." }, { t: "Amministrazione di sistema", d: "Server Windows e Linux, Docker, backup e deploy configurati come si deve." }, { t: "Manutenzione e supporto", d: "Aggiornamenti, correzioni e aiuto dopo il lancio, in inglese, portoghese o spagnolo." }] },
   ],
   steps: [
     { t: "Prima chiamata", d: "Parliamo di cosa ti serve, di chi lo userà e di quando deve essere pronto." },
@@ -466,13 +466,13 @@ const it: Dict = {
 
 const el: Dict = {
   skip: "Μετάβαση στο περιεχόμενο",
-  role: "Προγραμματιστής web / Πόρτο, Πορτογαλία",
-  h1a: "Φτιάχνω το λογισμικό",
-  h1b: "πάνω στο οποίο τρέχει η επιχείρησή σας.",
-  lead: "Ιστοσελίδες, web εφαρμογές και APIs για επιχειρήσεις. Τα σχεδιάζω, τα αναπτύσσω και ελέγχω την ασφάλειά τους πριν βγουν online.",
+  role: "Henrique Arcangelo / English, Português, Español",
+  h1a: "Freelance προγραμματιστής",
+  h1b: "για web, εφαρμογές και AI.",
+  lead: "Ιστοσελίδες, εφαρμογές για κινητά, dashboards και αυτοματισμοί με AI για εταιρείες και startups. Όλα περνούν έλεγχο ασφαλείας πριν βγουν στον αέρα, και συνεργάζεστε απευθείας μαζί μου από την πρώτη κλήση ως την παράδοση.",
   scroll: "Κύλιση",
   svcH: "Υπηρεσίες",
-  svcSub: "Κάντε κύλιση για να ακολουθήσετε τη διαδρομή ή διαλέξτε έναν κόμβο.",
+  svcSub: "Κάντε κύλιση κατά μήκος της έλικας ή διαλέξτε έναν κόμβο.",
   stage: "Στάδιο",
   stack: "Τεχνολογίες",
   stepsH: "Πώς προχωρά ένα έργο",
@@ -507,10 +507,10 @@ const el: Dict = {
   subj: "Αίτημα για έργο",
   lk: { site: "Δείτε το site", api: "Δείτε το API", term: "Άνοιγμα terminal" },
   svc: [
-    { t: "Ιστοσελίδες", d: "Εταιρικά sites, landing pages και portfolios που φορτώνουν γρήγορα και τα ενημερώνετε εύκολα μόνοι σας.", get: ["Σχεδιασμός και ανάπτυξη", "CMS που επεξεργάζεστε εσείς", "Φιλοξενία και domain"] },
-    { t: "Web και mobile εφαρμογές", d: "Dashboards, πύλες πελατών, συστήματα κρατήσεων και εφαρμογές κινητού, από το πρώτο πρωτότυπο μέχρι τη δημοσίευση στο store.", get: ["Λογαριασμοί και πληρωμές", "Πίνακας διαχείρισης", "Εκδόσεις iOS και Android"] },
-    { t: "APIs και λειτουργίες AI", d: "Backends, συνδέσεις με τα εργαλεία που ήδη χρησιμοποιείτε και βοηθοί AI που δουλεύουν με τα δικά σας δεδομένα.", get: ["REST APIs", "Συνδέσεις με τρίτες υπηρεσίες", "LLM agents και MCP servers"] },
-    { t: "Έλεγχοι ασφαλείας", d: "Ένα penetration test της web εφαρμογής σας πριν την κυκλοφορία ή μετά από μια μεγάλη αλλαγή, με γραπτή αναφορά για όσα βρήκα και πώς διορθώνονται.", get: ["Pentest web εφαρμογής", "Έλεγχος κώδικα", "Επαλήθευση διορθώσεων"] },
+    { t: "Web", d: "Γρήγορες, προσεγμένες ιστοσελίδες που ενημερώνονται εύκολα.", it: [{ t: "Ιστοσελίδες", d: "Εταιρικές σελίδες, landing pages και portfolios με CMS που επεξεργάζεστε μόνοι σας." }, { t: "Premium frontend", d: "Ειδικά σχεδιασμένα interfaces με κίνηση, 3D και λεπτομέρειες που αναδεικνύουν ένα brand." }, { t: "E-commerce", d: "Ηλεκτρονικά καταστήματα με πληρωμές, απόθεμα, αποστολές και εύκολη διαχείριση." }] },
+    { t: "Εφαρμογές και panels", d: "Λογισμικό που η ομάδα και οι πελάτες σας χρησιμοποιούν κάθε μέρα.", it: [{ t: "Εφαρμογές για κινητά", d: "Εφαρμογές iOS και Android με Flutter ή React Native, δημοσιευμένες στα stores." }, { t: "Dashboards και admin panels", d: "Τα δεδομένα και οι λειτουργίες σας σε μία οθόνη, με ρόλους, αναφορές και εξαγωγές." }, { t: "Πύλες πελατών", d: "Συστήματα κρατήσεων, περιοχές πελατών και εσωτερικά εργαλεία προσαρμοσμένα στον τρόπο που δουλεύετε." }] },
+    { t: "AI και αυτοματισμός", d: "Λιγότερη χειρωνακτική δουλειά, και εργαλεία που μιλούν μεταξύ τους.", it: [{ t: "AI agents και αυτοματισμοί", d: "Agents και ροές που αναλαμβάνουν τις επαναλαμβανόμενες εργασίες, με τα μοντέλα που προτιμάτε." }, { t: "Ενσωματώσεις API και MCP", d: "REST APIs, MCP servers και συνδέσεις ανάμεσα στα εργαλεία που ήδη χρησιμοποιείτε." }, { t: "Chatbots", d: "Βοηθοί για το site ή το WhatsApp σας που απαντούν από τα δικά σας έγγραφα." }] },
+    { t: "Ασφάλεια και συστήματα", d: "Ό,τι φτιάξατε να μένει ασφαλές και σε λειτουργία.", it: [{ t: "Penetration testing", d: "Έλεγχος της web εφαρμογής ή του δικτύου σας, με γραπτή αναφορά και τις διορθώσεις." }, { t: "Παρακολούθηση ασφαλείας", d: "Logs, ειδοποιήσεις και SIEM, ώστε μια επίθεση να φαίνεται την ώρα που γίνεται." }, { t: "Διαχείριση συστημάτων", d: "Servers Windows και Linux, Docker, backups και deploys στημένα σωστά." }, { t: "Συντήρηση και υποστήριξη", d: "Ενημερώσεις, διορθώσεις και βοήθεια μετά την κυκλοφορία, στα αγγλικά, πορτογαλικά ή ισπανικά." }] },
   ],
   steps: [
     { t: "Πρώτη κλήση", d: "Συζητάμε τι χρειάζεστε, ποιος θα το χρησιμοποιεί και πότε πρέπει να είναι έτοιμο." },

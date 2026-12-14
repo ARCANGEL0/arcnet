@@ -8,44 +8,24 @@ import { LANGS, LNAME } from "@/lib/i18n";
 import { setLang, useLang, useT } from "@/lib/lang";
 
 const PX: [number, number][] = [
-  "....XXXXXXX....",
-  "...X.......X...",
-  "....XXXXXXX....",
-  "...............",
-  "......XXX......",
-  "X.....XXX.....X",
-  "XX....XXX....XX",
-  "X.X..XXXXX..X.X",
-  "XX.XXXXXXXXX.XX",
-  ".XX.XXXXXXX.XX.",
-  "..XX.XXXXX.XX..",
-  "...X..XXX..X...",
-  "......X.X......",
+  "......XXXXX......",
+  "....XX.....XX....",
+  "......XXXXX......",
+  "........X........",
+  "X.......X.......X",
+  "XX.....XXX.....XX",
+  "XXX..XXXXXXX..XXX",
+  ".XXX...XXX...XXX.",
+  "X.XXX..XXX..XXX.X",
+  ".X.XXX.XXX.XXX.X.",
+  "..X.XX.XXX.XX.X..",
+  "....X..XXX..X....",
+  ".......XXX.......",
+  ".......XXX.......",
+  "........X........",
 ].flatMap((r, y) => r.split("").flatMap((c, x) => (c === "X" ? [[x, y] as [number, number]] : [])));
 
-const GF: Record<string, number[][][]> = {
-  L: [[[0, 6], [2, 0], [4, 6]]],
-  R: [[[0, 6], [0, 0], [3, 0], [4, 1], [4, 2], [3, 3], [0, 3]], [[2, 3], [4, 6]]],
-  C: [[[4, 0], [1, 0], [0, 1], [0, 5], [1, 6], [4, 6]]],
-  A: [[[0, 6], [0, 2], [2, 0], [4, 2], [4, 6]], [[0, 4], [4, 4]]],
-  N: [[[0, 6], [0, 0], [4, 6], [4, 0]]],
-  G: [[[4, 1], [3, 0], [1, 0], [0, 1], [0, 5], [1, 6], [3, 6], [4, 5], [4, 3], [2, 3]]],
-  E: [[[4, 0], [0, 0], [0, 6], [4, 6]], [[0, 3], [3, 3]]],
-  M: [[[0, 0], [0, 6], [4, 6]]],
-  O: [[[1, 0], [3, 0], [4, 1], [4, 5], [3, 6], [1, 6], [0, 5], [0, 1], [1, 0]]],
-};
-const WD = "LRCANGEMO".split("").map((c, i) => GF[c].map((ln) => ln.map(([x, y]) => [x + i * 7, y + 1])));
-const WP = WD.flatMap((g) => g.map((ln) => "M" + ln.map(([x, y]) => `${x} ${y}`).join("L")));
-const WN = [...new Set(WD.flatMap((g) => g.flatMap((ln) => ln.map(([x, y]) => `${x},${y}`))))].map((k) => k.split(",").map(Number));
-
-function Word({ c }: { c?: string }) {
-  return (
-    <svg className={`lg-s${c ? ` ${c}` : ""}`} viewBox="-1 0 63 8" aria-hidden="true">
-      {WP.map((d, i) => <path key={i} d={d} pathLength={1} />)}
-      {WN.map(([x, y], i) => <rect key={i} x={x - 0.45} y={y - 0.45} width={0.9} height={0.9} />)}
-    </svg>
-  );
-}
+const W = <><i className="lv">V</i>RCANGELO</>;
 
 export default function Nav() {
   const t = useT();
@@ -54,6 +34,7 @@ export default function Nav() {
   const [k, setK] = useState("hero");
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const lg = useRef<HTMLAnchorElement>(null);
   const links: [string, string][] = [["services", t.nav.services], ["process", t.nav.process], ["work", t.nav.work], ["reviews", t.nav.reviews], ["contact", t.nav.contact]];
 
   useEffect(() => {
@@ -61,6 +42,19 @@ export default function Nav() {
     setTheme(th);
     st.theme = th;
     return sub(() => setK(st.k));
+  }, []);
+
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let a = 0, b = 0;
+    const go = () => {
+      a = window.setTimeout(() => {
+        lg.current?.classList.add("gz");
+        b = window.setTimeout(() => { lg.current?.classList.remove("gz"); go(); }, 160 + Math.random() * 260);
+      }, 2600 + Math.random() * 5200);
+    };
+    go();
+    return () => { clearTimeout(a); clearTimeout(b); };
   }, []);
 
   useEffect(() => {
@@ -82,11 +76,11 @@ export default function Nav() {
 
   return (
     <header className="top">
-      <a className="logo" href="#home" aria-label="Arcangelo, home">
-        <svg className="lg-i" viewBox="0 0 15 13" shapeRendering="crispEdges" aria-hidden="true">
+      <a className="logo" ref={lg} href="#home" aria-label="Arcangelo, home">
+        <svg className="lg-i" viewBox="0 0 17 15" shapeRendering="crispEdges" aria-hidden="true">
           {PX.map(([x, y], i) => <rect key={i} x={x} y={y} width="1" height="1" />)}
         </svg>
-        <span className="lg-w"><Word /><Word c="g1" /><Word c="g2" /></span>
+        <span className="lg-w" aria-hidden="true"><span className="lg-t">{W}</span><span className="lg-t g1">{W}</span><span className="lg-t g2">{W}</span><span className="lg-t g3">{W}</span><b className="lg-b" /></span>
       </a>
       <div className="top-r">
         <nav className="nl" aria-label={t.svcH}>

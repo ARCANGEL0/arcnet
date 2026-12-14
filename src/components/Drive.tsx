@@ -9,30 +9,13 @@ export default function Drive() {
   useEffect(() => {
     const html = document.documentElement;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const wide = matchMedia("(min-width: 901px)");
     st.reduce = reduce;
     let beats: B[] = [];
     let secs: { id: string; top: number }[] = [];
-    let pin: { tr: HTMLElement; top: number; len: number; max: number } | null = null;
 
     const measure = () => {
       const vh = innerHeight;
       const y = scrollY;
-      const usePin = wide.matches && !reduce;
-      html.classList.toggle("hpin", usePin);
-      const el = document.querySelector<HTMLElement>(".rv");
-      const tr = document.querySelector<HTMLElement>(".rv-tr");
-      pin = null;
-      if (el && tr) {
-        if (usePin) {
-          tr.style.transform = "";
-          const max = Math.max(0, tr.scrollWidth - innerWidth + 96);
-          el.style.height = `${max + vh * 1.6}px`;
-        } else {
-          el.style.height = "";
-          tr.style.transform = "";
-        }
-      }
       beats = [...document.querySelectorAll<HTMLElement>("[data-b]")].map((b) => {
         const r = b.getBoundingClientRect();
         const top = r.top + y;
@@ -43,10 +26,6 @@ export default function Drive() {
       if (beats[0]) beats[0].s = beats[0].e = Math.min(beats[0].s, vh / 2);
       st.bs = beats.map((b) => b.id);
       secs = [...document.querySelectorAll<HTMLElement>("[data-k]")].map((s) => ({ id: s.dataset.k!, top: s.getBoundingClientRect().top + y }));
-      if (el && tr && usePin) {
-        const r = el.getBoundingClientRect();
-        pin = { tr, top: r.top + y, len: r.height - vh, max: Math.max(0, tr.scrollWidth - innerWidth + 96) };
-      }
     };
 
     let lastK = "";
@@ -65,10 +44,6 @@ export default function Drive() {
       st.f = f;
       const bi = st.bs[Math.round(f)];
       if (bi && html.dataset.on !== bi) html.dataset.on = bi;
-      if (pin) {
-        const p = Math.min(1, Math.max(0, (y - pin.top - vh * 0.15) / Math.max(1, pin.len - vh * 0.3)));
-        pin.tr.style.transform = `translate3d(${(-p * pin.max).toFixed(1)}px,0,0)`;
-      }
       let k = secs[0]?.id ?? "hero";
       for (const s of secs) if (s.top <= y + vh * 0.45) k = s.id;
       const pr = Math.round((y / Math.max(1, html.scrollHeight - vh)) * 100);
@@ -83,6 +58,7 @@ export default function Drive() {
     };
 
     const lenis = reduce ? null : new Lenis({ duration: 1.15, easing: (t) => 1 - Math.pow(1 - t, 4), smoothWheel: true });
+    st.go = (y: number) => { if (lenis) lenis.scrollTo(y); else scrollTo(0, y); };
     let raf = 0;
     const loop = (t: number) => { lenis?.raf(t); update(); raf = requestAnimationFrame(loop); };
     const onAnchor = (e: MouseEvent) => {
