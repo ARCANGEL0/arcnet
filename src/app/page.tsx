@@ -43,7 +43,7 @@ export default function Home() {
             <header className="sv-h">
               <span className="ghost" aria-hidden="true">01</span>
               <h2 data-rv="">Services</h2>
-              <p className="p">Scroll to move through the map, or pick a node.</p>
+              <p className="p">Scroll through the stack, or pick a layer.</p>
             </header>
             <IsoMap />
           </div>

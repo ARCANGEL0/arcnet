@@ -3,139 +3,180 @@ import { useEffect, useState } from "react";
 import { SERVICES } from "@/lib/data";
 import { sub } from "@/lib/st";
 
-const S = 40;
-const iso = (x: number, y: number): [number, number] => [(x - y) * S * 0.866, (x + y) * S * 0.5];
-const pt = (p: [number, number]) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
-const ctr = (g: G) => iso(g[0] + 0.5, g[1] + 0.5);
+const S = 24;
+const A = S * 0.866, B = S * 0.5;
+const G = 96;
+const LIFT = 30;
+const iso = (u: number, v: number, k = 0): [number, number] => [(u - v) * A, (u + v) * B + k * G];
+const mx = (k: number) => `matrix(${A} ${B} ${-A} ${B} 0 ${k * G})`;
+const VB = { x: -470, y: -70, w: 1130, h: 4 * G + 10 * S + 110 };
+const pct = (x: number, y: number) => ({ left: `${((x - VB.x) / VB.w) * 100}%`, top: `${((y - VB.y) / VB.h) * 100}%` });
+const NS = { vectorEffect: "non-scaling-stroke" } as const;
 
-type G = [number, number];
-const N = 11;
-const START: G = [0, 9];
-const END: G = [10, 10];
-const NODE: G[] = [[2, 5], [6, 8], [5, 3], [9, 5]];
-const ICE: G[] = [[3, 1], [10, 2], [9, 0], [0, 2], [7, 0], [1, 10], [4, 7], [8, 2]];
+const NET: [number, number][] = [[1.5, 2], [4, 1.2], [8.2, 1.6], [2.4, 5.4], [5, 5], [7.6, 4.4], [1.3, 8.4], [4.6, 8.6], [8.4, 8]];
+const EDGE: [number, number][] = [[0, 1], [0, 4], [0, 3], [1, 2], [1, 4], [2, 5], [2, 4], [3, 4], [3, 6], [4, 5], [4, 7], [4, 8], [5, 8], [6, 7], [7, 8], [1, 5], [3, 7], [0, 8], [2, 6]];
+const GLY = ["Σ", "∫", "∞", "{}", "", "∫", "∞", "Σ", "{}"];
+
+function Web() {
+  return (
+    <>
+      <rect x="1" y="1" width="8" height="8" {...NS} />
+      <line x1="1" y1="2.1" x2="9" y2="2.1" {...NS} />
+      {[1.6, 2.15, 2.7].map((x) => <circle key={x} cx={x} cy="1.55" r=".16" className="f" />)}
+      <rect x="1.6" y="2.8" width="6.8" height="2.4" {...NS} />
+      <text x="2" y="4.3" fontSize=".7">YOUR SITE</text>
+      {[1.6, 3.95, 6.3].map((x) => <rect key={x} x={x} y="5.8" width="2.1" height="2.5" {...NS} />)}
+      {[6.3, 6.7].map((y) => <line key={y} x1="1.9" y1={y + 0.6} x2="3.3" y2={y + 0.6} {...NS} />)}
+    </>
+  );
+}
+
+function App() {
+  const ph = [[1, 1.2], [4.2, 2.6], [7.4, 1.2]];
+  return (
+    <>
+      {ph.map(([x, y], i) => (
+        <g key={i}>
+          <rect x={x} y={y} width="1.9" height="3.6" rx=".3" {...NS} />
+          <line x1={x + 0.3} y1={y + 0.6} x2={x + 1.6} y2={y + 0.6} {...NS} />
+          <rect x={x + 0.3} y={y + 1} width="1.3" height="1.2" {...NS} />
+        </g>
+      ))}
+      <path d="M2.9 3 H4.2 M6.1 4.4 H7.4" {...NS} />
+      <rect x="1" y="6.4" width="8.3" height="2.6" {...NS} />
+      {[0, 1, 2, 3, 4, 5, 6].map((i) => <line key={i} x1={1.6 + i * 1.1} y1="8.6" x2={1.6 + i * 1.1} y2={8.4 - ((i * 37) % 13) / 7} className="bar" {...NS} />)}
+      <text x="1.3" y="7" fontSize=".45">ADMIN</text>
+    </>
+  );
+}
+
+function Api() {
+  return (
+    <>
+      {EDGE.map(([a, b], i) => <line key={i} x1={NET[a][0]} y1={NET[a][1]} x2={NET[b][0]} y2={NET[b][1]} className="ed" {...NS} />)}
+      {NET.map(([x, y], i) => (
+        <g key={i}>
+          <circle cx={x} cy={y} r={i === 4 ? 0.34 : 0.2} className="f nd" />
+          {GLY[i] && <text x={x + 0.35} y={y - 0.3} fontSize=".6">{GLY[i]}</text>}
+        </g>
+      ))}
+      <text x="5.5" y="5.6" fontSize=".45">/v1</text>
+    </>
+  );
+}
+
+function Sec() {
+  return (
+    <>
+      {Array.from({ length: 9 }, (_, i) => (
+        <g key={i}>
+          <line x1={1 + i} y1="1" x2={1 + i} y2="9" className="ed" {...NS} />
+          <line x1="1" y1={1 + i} x2="9" y2={1 + i} className="ed" {...NS} />
+        </g>
+      ))}
+      <path d="M5 2.2 L7.4 3.1 V5.2 C7.4 6.9 6.3 7.9 5 8.4 C3.7 7.9 2.6 6.9 2.6 5.2 V3.1 Z" {...NS} />
+      <path d="M4.1 5.3 L4.8 6 L6.1 4.5" {...NS} />
+      {[[1, 7], [7, 1], [8, 6]].map(([x, y], i) => <path key={i} d={`M${x + 0.25} ${y + 0.25} l.5 .5 m0 -.5 l-.5 .5`} {...NS} />)}
+      <line x1="1" y1="2" x2="9" y2="2" className="sc" {...NS}>
+        <animate attributeName="y1" values="1;9;1" dur="5s" repeatCount="indefinite" />
+        <animate attributeName="y2" values="1;9;1" dur="5s" repeatCount="indefinite" />
+      </line>
+    </>
+  );
+}
+
+function Base() {
+  return (
+    <>
+      {Array.from({ length: 21 }, (_, i) => (
+        <g key={i}>
+          <line x1={i * 0.5} y1="0" x2={i * 0.5} y2="10" className="ed" {...NS} />
+          <line x1="0" y1={i * 0.5} x2="10" y2={i * 0.5} className="ed" {...NS} />
+        </g>
+      ))}
+    </>
+  );
+}
+
+const ART = [Web, App, Api, Sec];
 const CODE = ["WEB", "APP", "API", "SEC"];
-const CHAIN: G[] = [START, ...NODE, END];
-const OFF: G[] = [[150, -150], [-150, 0], [150, -150], [130, -150]];
-
-const VB = (() => {
-  const a = iso(0, N), b = iso(N, 0), c = iso(N, N);
-  return { x: a[0] - 40, y: -150, w: b[0] - a[0] + 80, h: c[1] + 190 };
-})();
-
-const tile = (g: G, lift = 0) => {
-  const [x, y] = g;
-  return [iso(x, y), iso(x + 1, y), iso(x + 1, y + 1), iso(x, y + 1)].map(([a, b]) => pt([a, b - lift])).join(" ");
-};
-
-const cube = (g: G, h: number) => {
-  const [x, y] = g;
-  const up = (p: [number, number]): [number, number] => [p[0], p[1] - h];
-  const a = iso(x, y + 1), b = iso(x + 1, y + 1), c = iso(x + 1, y);
-  return {
-    top: tile(g, h),
-    l: [a, b, up(b), up(a)].map(pt).join(" "),
-    r: [b, c, up(c), up(b)].map(pt).join(" "),
-  };
-};
-
-const link = (a: G, b: G) => {
-  const p = ctr(a), m = ctr([b[0], a[1]]), q = ctr(b);
-  return `M${pt(p)} L${pt(m)} L${pt(q)}`;
-};
-
-const pct = (p: [number, number]) => ({ left: `${((p[0] - VB.x) / VB.w) * 100}%`, top: `${((p[1] - VB.y) / VB.h) * 100}%` });
 
 export default function IsoMap() {
   const [on, setOn] = useState(0);
   useEffect(() => {
     const read = () => {
-      const b = document.documentElement.dataset.on ?? "";
-      const i = ["s0", "s1", "s2", "s3"].indexOf(b);
+      const i = ["s0", "s1", "s2", "s3"].indexOf(document.documentElement.dataset.on ?? "");
       if (i >= 0) setOn(i);
     };
     read();
     return sub(read);
   }, []);
-
   const s = SERVICES[on];
-  const np = ctr(NODE[on]);
-  const top: [number, number] = [np[0], np[1] - 46];
-  const o = OFF[on];
-  const right = o[0] > 0;
-  const anc: [number, number] = [np[0] + o[0], np[1] + o[1]];
+  const lift = (k: number) => (k === on ? -LIFT : k < on ? -LIFT * 0.4 : 0);
+  const e3 = iso(0, 10, 3), e4 = iso(0, 10, 4);
+  const arcA = `M-70 30 C -470 10, -470 ${3 * G + 120}, ${e3[0] - 40} ${e3[1]}`;
+  const arcB = `M-40 6 C -330 -30, -340 ${4 * G + 150}, ${e4[0] - 40} ${e4[1]}`;
 
   return (
     <div className="iso">
+      <div className="stk-a" key={on} aria-hidden="true">
+        <p className="sm">Layer 1-{on + 1} / NODE_{CODE[on]}</p>
+        <h3>{s.t}</h3>
+        <p className="p">{s.d}</p>
+      </div>
       <div className="iso-c" style={{ ["--r" as string]: (VB.w / VB.h).toFixed(3) }}>
         <svg viewBox={`${VB.x} ${VB.y} ${VB.w} ${VB.h}`} aria-hidden="true">
-          <g className="iso-grid">
-            {Array.from({ length: N + 1 }, (_, i) => (
-              <g key={i}>
-                <line x1={iso(i, 0)[0]} y1={iso(i, 0)[1]} x2={iso(i, N)[0]} y2={iso(i, N)[1]} />
-                <line x1={iso(0, i)[0]} y1={iso(0, i)[1]} x2={iso(N, i)[0]} y2={iso(N, i)[1]} />
-              </g>
-            ))}
+          <g className="arcs">
+            <path d={arcA} className="arc" />
+            <path d={arcB} className="arc" />
+            <path d={`M${e3[0] - 58} ${e3[1] - 18} l18 18 l-18 18`} className="ah" />
+            <path d={`M${e4[0] - 58} ${e4[1] - 18} l18 18 l-18 18`} className="ah" />
+            <rect className="pk" x="-4" y="-4" width="8" height="8"><animateMotion dur="3.2s" repeatCount="indefinite" path={arcA} /></rect>
+            <rect className="pk" x="-4" y="-4" width="8" height="8"><animateMotion dur="4s" begin="1.2s" repeatCount="indefinite" path={arcB} /></rect>
+            <text x="-440" y={2 * G + 20}>FIRST CALL</text>
+            <text x="-440" y={2 * G + 36}>TO LAUNCH</text>
+            <text x="-292" y={3 * G + 60}>SECURITY TESTED</text>
+            <text x="-292" y={3 * G + 76}>BEFORE GO-LIVE</text>
           </g>
-          {ICE.map((g, i) => {
-            const c = cube(g, 10);
-            return <g key={i} className="ice"><polygon points={c.l} /><polygon points={c.r} /><polygon points={c.top} /></g>;
-          })}
-          {CHAIN.slice(1).map((b, i) => {
-            const d = link(CHAIN[i], b);
-            const hot = i <= on;
+          <g className="ly base">
+            <g transform={mx(4)}>
+              <rect x="0" y="0" width="10" height="10" className="pl" {...NS} />
+              <Base />
+            </g>
+          </g>
+          {[3, 2, 1, 0].map((k) => {
+            const Art = ART[k];
             return (
-              <g key={i} className={`lnk${hot ? " hot" : ""}`}>
-                <path d={d} />
-                {hot && <rect className="pk" x="-3" y="-3" width="6" height="6"><animateMotion dur={`${1.6 + i * 0.2}s`} repeatCount="indefinite" path={d} /></rect>}
-              </g>
-            );
-          })}
-          <g className="term">
-            <polygon points={tile(START)} />
-            <text x={ctr(START)[0]} y={ctr(START)[1] + 34}>YOU</text>
-          </g>
-          <g className={`term${on === 3 ? " hot" : ""}`}>
-            <polygon points={tile(END)} />
-            <text x={ctr(END)[0]} y={ctr(END)[1] + 34}>LAUNCH</text>
-          </g>
-          {NODE.map((g, i) => {
-            const c = cube(g, 26);
-            const st = i < on ? " done" : i === on ? " on" : "";
-            const p = ctr(g);
-            return (
-              <a key={i} href={`#s-${SERVICES[i].id}`} className={`nd${st}`} tabIndex={-1}>
-                <polygon className="nd-b" points={tile(g)} />
-                <g className="nd-k">
-                  <polygon className="nd-l" points={c.l} />
-                  <polygon className="nd-r" points={c.r} />
-                  <polygon className="nd-t" points={c.top} />
-                  <text x={p[0]} y={p[1] - 22}>{CODE[i]}</text>
+              <a key={k} href={`#s-${SERVICES[k].id}`} tabIndex={-1} className={`ly${k === on ? " on" : k < on ? " done" : ""}`} style={{ transform: `translateY(${lift(k)}px)` }}>
+                <g transform={mx(k)}>
+                  <rect x="0" y="0" width="10" height="10" className="pl" {...NS} />
+                  <Art />
+                  <text x=".4" y="9.6" fontSize=".42" className="tg">1-{k + 1} {CODE[k]}</text>
                 </g>
-                <text className="nd-n" x={p[0]} y={p[1] + 38}>1-{i + 1}</text>
               </a>
             );
           })}
-          <g className="scan" key={on}>
-            <path className="ld" d={`M${pt(top)} L${pt([anc[0], anc[1] < top[1] ? top[1] - 40 : top[1] + 40])} L${pt(anc)}`} />
-            {[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b], i) => (
-              <path key={i} d={`M${np[0] + a * 50} ${(b < 0 ? np[1] - 64 : np[1] + 24) - b * 12} V${b < 0 ? np[1] - 64 : np[1] + 24} H${np[0] + a * 50 - a * 12}`} />
-            ))}
+          <g className="mt">
+            <text x={VB.x + 10} y={VB.y + 18}>SVC_STACK / 4 LAYERS + BASE</text>
+            <text x={VB.x + 10} y={VB.y + 32}>PORTO 41.16N 8.63W</text>
           </g>
         </svg>
-        <div className={`co${right ? "" : " lf"}`} style={pct(anc)} key={on} aria-hidden="true">
-          <div className="co-h"><span>NODE_{CODE[on]}</span><span>1-{on + 1} / 1-4</span></div>
-          <div className="co-b">
-            <h3>{s.t}</h3>
-            <p className="p">{s.d}</p>
-            <ul className="dia">{s.get.map((g) => <li key={g}>{g}</li>)}</ul>
-            <p className="sm stk">( Stack: {s.stack.replaceAll(", ", " / ")} )</p>
-          </div>
-        </div>
+        {SERVICES.map((x, k) => {
+          const r = iso(10, 0, k);
+          return (
+            <a key={x.id} href={`#s-${x.id}`} className={`brk${k === on ? " on" : ""}`} style={pct(r[0] + 70, r[1] - 40)} aria-current={k === on ? "step" : undefined}>
+              <b>1-{k + 1} {x.t}</b>
+              {x.get.map((g) => <span key={g}>→ {g}</span>)}
+            </a>
+          );
+        })}
+        <p className="brk base-l" style={pct(iso(10, 0, 4)[0] + 70, iso(10, 0, 4)[1] - 40)}>
+          <b>Your business</b>
+          <span>→ Your customers</span>
+          <span>→ Your team</span>
+          <span>→ The tools you already use</span>
+        </p>
       </div>
-      <nav className="iso-k" aria-label="Services">
-        {SERVICES.map((x, i) => <a key={x.id} href={`#s-${x.id}`} className={`chip${i === on ? " on" : i < on ? " done" : ""}`} aria-current={i === on ? "step" : undefined}><span>1-{i + 1}</span>{x.t}</a>)}
-      </nav>
     </div>
   );
 }
