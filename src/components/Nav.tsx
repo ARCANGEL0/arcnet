@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Ic from "./Ic";
 import Flag from "./Flag";
 import { CONTACT } from "@/lib/data";
-import { st, sub } from "@/lib/st";
+import { st } from "@/lib/st";
 import { LANGS, LNAME } from "@/lib/i18n";
 import { setLang, useLang, useT } from "@/lib/lang";
 
@@ -31,17 +31,14 @@ export default function Nav() {
   const t = useT();
   const lang = useLang();
   const [theme, setTheme] = useState<"light" | "dark">("light");
-  const [k, setK] = useState("hero");
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const lg = useRef<HTMLAnchorElement>(null);
-  const links: [string, string][] = [["services", t.nav.services], ["process", t.nav.process], ["work", t.nav.work], ["reviews", t.nav.reviews], ["contact", t.nav.contact]];
 
   useEffect(() => {
     const th = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
     setTheme(th);
     st.theme = th;
-    return sub(() => setK(st.k));
   }, []);
 
   useEffect(() => {
@@ -83,9 +80,6 @@ export default function Nav() {
         <span className="lg-w" aria-hidden="true"><span className="lg-t">{W}</span><span className="lg-t g1">{W}</span><span className="lg-t g2">{W}</span><span className="lg-t g3">{W}</span><b className="lg-b" /></span>
       </a>
       <div className="top-r">
-        <nav className="nl" aria-label={t.svcH}>
-          {links.map(([id, l]) => <a key={id} href={`#${id}`} className={`chip${k === id ? " on" : ""}`} aria-current={k === id ? "location" : undefined}>{l}</a>)}
-        </nav>
         <a className="chip term" href={CONTACT.terminal} target="_blank" rel="noopener"><Ic n="term" /><span>{t.nav.terminal}</span></a>
         <div className="lng" ref={box}>
           <button className="chip lng-b" type="button" aria-expanded={open} aria-haspopup="true" aria-label={`${t.lang}: ${LNAME[lang]}`} onClick={() => setOpen((o) => !o)}>
