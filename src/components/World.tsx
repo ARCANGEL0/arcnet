@@ -155,29 +155,30 @@ function mkBlade(k: Kit) {
   const wr = rnd(5);
   const fl = k.sh.uFl.value > 0.5;
   for (const s of [-1, 1]) {
-    const w = new THREE.Group(); w.position.set(s * 0.12, 0, -0.3); w.scale.set(s, 1, 1); g.add(w); wings.push(w);
-    const A = [0.14, 0.7], C = [1.0, 1.85], B = [2.45, 3.45];
-    const P = (u: number) => { const a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; return [a * A[0] + b * C[0] + c * B[0], a * A[1] + b * C[1] + c * B[1]]; };
-    add(tube([0, 0.12, 0.25, 0.4, 0.55, 0.7, 0.85, 1].map((u) => [...P(u), 0.04]), 0.03, 60), [0, 0, 0], 1.5, 0, undefined, w);
-    const F = (u: number, L: number, wd: number, z: number, kk: number, lean: number, jag = 0, e = 0.3, sh = 1.4) => {
-      const [px, py] = P(u);
-      const q = new THREE.Group(); q.position.set(px, py, z); q.rotation.z = Math.PI + lean; w.add(q);
+    const w = new THREE.Group(); w.position.set(s * 0.22, 0, -0.3); w.scale.set(s * 1.2, 1, 1); g.add(w); wings.push(w);
+    const AR = new THREE.CatmullRomCurve3([[0.18, 0.8], [0.3, 1.8], [0.5, 2.7], [0.8, 3.12], [1.22, 3.04], [1.62, 2.6], [1.9, 1.8], [2.0, 0.9]].map(([x, y]) => v3(x, y, 0.04)));
+    add(new THREE.TubeGeometry(AR, 90, 0.028, 6), [0, 0, 0], 1.5, 0, undefined, w);
+    const E = (u: number) => { const a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; return v3(a * 0.3 + b * 0.32 + c * 1.1, a * 0.05 - b * 1.7 - c * 3.05, 0); };
+    const F = (u: number, fr: number, wd: number, z: number, kk: number, jag = 0, e = 0.3, sh = 0) => {
+      const p = AR.getPointAt(u), d = E(u).sub(p);
+      const q = new THREE.Group(); q.position.set(p.x, p.y, z); q.rotation.z = Math.atan2(d.y, d.x) - Math.PI / 2; w.add(q);
+      const L = Math.max(0.2, d.length() * fr);
       add(fth(L, wd, jag), [0, 0, 0], kk, e, undefined, q);
       if (sh) add(box(0.006, L * 0.9, 0.006), [0, L * 0.45, 0.007], sh, 0, undefined, q);
       return q;
     };
-    const yb = (u: number) => -0.5 - Math.pow(u, 1.1) * 1.9;
-    const ln = (u: number) => P(u)[1] - yb(u);
-    const np = fl ? 7 : 11;
-    for (let i = 0; i < np; i++) {
-      const u = 0.05 + (i / (np - 1)) * 0.95;
-      const q = F(u, ln(u) * (0.95 + wr() * 0.08), fl ? 0.66 : 0.5, -0.12 - i * 0.004, 0.26, -0.34 + u * 0.5, fl ? 0 : i % 2, 0.26, i % 2 || fl ? 0 : 1.1);
-      if (s > 0 && i === np - 3) prm = q;
+    const nf = fl ? 12 : 22;
+    for (let i = 0; i < nf; i++) {
+      const u = 0.02 + (i / (nf - 1)) * 0.98;
+      const q = F(u, 0.95 + wr() * 0.07, fl ? 0.5 : 0.36, -0.12 - i * 0.003, 0.2, fl ? 0 : i % 2, 0.22, fl || i % 2 ? 0 : 1.0);
+      if (s > 0 && i === nf - 4) prm = q;
     }
-    if (!fl) for (let i = 0; i < 11; i++) { const u = 0.07 + (i / 10) * 0.9; F(u, ln(u) * 0.56, 0.46, -0.05, 0.34, -0.28 + u * 0.4, (i + 1) % 2, 0.3, 0); }
-    const nc = fl ? 8 : 12;
-    for (let i = 0; i < nc; i++) { const u = 0.03 + (i / (nc - 1)) * 0.95; F(u, 0.75 + u * 0.45, fl ? 0.48 : 0.36, 0.0, 0.5, -0.2 + u * 0.3, fl ? 0 : 1, 0.36, fl ? 0 : 1.2); }
-    if (!fl) for (let i = 0; i < 12; i++) { const u = 0.02 + (i / 11) * 0.96; F(u, 0.38 + u * 0.14, 0.28, 0.05, 0.72, -0.12 + u * 0.2, 0, 0.4, 0); }
+    const n1 = fl ? 9 : 20;
+    for (let i = 0; i < n1; i++) { const u = 0.02 + (i / (n1 - 1)) * 0.98; F(u, 0.42 + wr() * 0.05, fl ? 0.46 : 0.34, -0.04, 0.3, fl ? 0 : 1, 0.28, fl ? 0 : 1.1); }
+    if (!fl) {
+      for (let i = 0; i < 18; i++) { const u = 0.03 + (i / 17) * 0.96; F(u, 0.2, 0.3, 0.01, 0.45, 0, 0.32); }
+      for (let i = 0; i < 18; i++) { const u = 0.1 + (i / 17) * 0.65; F(u, 0.09, 0.26, 0.05, 0.8, 0, 0.4); }
+    }
   }
   an(ho, [0.52, 0, 0], "halo", "");
   an(bl, [0, -BL + 0.2, 0], "blade", "");
