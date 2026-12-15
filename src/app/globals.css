@@ -136,7 +136,7 @@ h2{font-size:30px;line-height:1}
 .hero{position:relative;height:100vh;height:100svh;min-height:600px}
 .hero-t{position:absolute;left:var(--g1);bottom:130px;width:min(880px,60vw)}
 .hero h1{font-size:clamp(40px,4.6vw,74px);line-height:.96}
-.ln{display:block}
+.ln{display:block;text-wrap:balance}
 .dim{color:#6E7072}
 :root[data-theme=dark] .dim{color:#C46A22}
 .hero .p{margin-top:22px;max-width:46ch}
