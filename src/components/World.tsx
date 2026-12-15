@@ -100,18 +100,28 @@ const bladeGeo = (L: number, w0: number, t0: number, n = 60) => {
   g.computeVertexNormals();
   return g;
 };
-const spk = (L: number, w: number, pl = false) => {
+const bk = (x: number) => 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);
+const scl = (L: number, w: number) => {
   const s = new THREE.Shape();
-  s.moveTo(-w * 0.14, 0);
-  s.lineTo(-w * 0.5, L * 0.3);
-  if (pl) s.lineTo(-w * 0.36, L * 0.78);
-  else { s.lineTo(-w * 0.42, L * 0.6); s.lineTo(-w * 0.58, L * 0.64); s.lineTo(-w * 0.3, L * 0.82); }
-  s.lineTo(0, L);
-  s.lineTo(w * 0.34, L * 0.7);
-  s.lineTo(w * 0.5, L * 0.3);
-  s.lineTo(w * 0.14, 0);
+  s.moveTo(-w * 0.42, 0);
+  s.lineTo(-w * 0.5, L * 0.5);
+  s.quadraticCurveTo(-w * 0.46, L, 0, L);
+  s.quadraticCurveTo(w * 0.46, L, w * 0.5, L * 0.5);
+  s.lineTo(w * 0.42, 0);
   s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.01, bevelEnabled: false });
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.01, bevelEnabled: false, curveSegments: 6 });
+  g.translate(0, 0, -0.005);
+  return g;
+};
+const fth = (L: number, w: number) => {
+  const s = new THREE.Shape();
+  s.moveTo(-w * 0.1, 0);
+  s.quadraticCurveTo(-w * 0.62, L * 0.4, -w * 0.34, L * 0.84);
+  s.quadraticCurveTo(-w * 0.14, L * 0.98, 0, L);
+  s.quadraticCurveTo(w * 0.3, L * 0.82, w * 0.38, L * 0.46);
+  s.quadraticCurveTo(w * 0.38, L * 0.12, w * 0.1, 0);
+  s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.01, bevelEnabled: false, curveSegments: 7 });
   g.translate(0, 0, -0.005);
   return g;
 };
@@ -152,35 +162,61 @@ function mkBlade(k: Kit) {
   const dsh = new THREE.Group(); hl.add(dsh);
   for (let i = 0; i < 36; i++) { if (i % 6 === 5) continue; const q = (i / 36) * TAU; add(box(0.07, 0.012, 0.012), [Math.cos(q) * 0.57, Math.sin(q) * 0.57, 0], 2.4, 0, [0, 0, q + Math.PI / 2], dsh); }
   const wings: THREE.Group[] = [];
+  const D = Math.PI / 180;
+  const PO = [40, 78, 10], PF = [62, -86, -96], LB = [0.7, 1.4, 0.7];
+  const jt: THREE.Group[][] = [];
+  const fs: { q: THREE.Group; o: number; f: number }[] = [];
   let prm: THREE.Object3D = g;
   const wr = rnd(5);
   const fl = k.sh.uFl.value > 0.5;
   for (const s of [-1, 1]) {
-    const w = new THREE.Group(); w.position.set(s * 0.05, 0.04, -0.14); w.scale.set(s, 1, 1); g.add(w); wings.push(w);
-    const AR = new THREE.CatmullRomCurve3([[0.03, -0.02], [0.2, 0.9], [0.52, 1.72], [1.02, 2.38], [1.56, 2.72], [1.98, 2.8], [2.2, 2.64]].map(([x, y]) => v3(x, y, 0.03)));
-    add(new THREE.TubeGeometry(AR, 90, 0.032, 6), [0, 0, 0], 1.5, 0, undefined, w);
-    const E = (u: number) => { const a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; return v3(a * 0.12 + b * 0.55 + c * 1.9, -a * 0.35 - b * 1.5 - c * 1.85, 0); };
-    const F = (u: number, fr: number, wd: number, z: number, kk: number, e = 0.3, sh = 0, rot = 0, L0 = 0) => {
-      const p = AR.getPointAt(u), d = E(u).sub(p);
-      const q = new THREE.Group(); q.position.set(p.x, p.y, z); q.rotation.z = Math.atan2(d.y, d.x) - Math.PI / 2 + rot; w.add(q);
-      const L = L0 || Math.max(0.18, d.length() * fr);
-      add(spk(L, wd, fl), [0, 0, 0], kk, e, undefined, q);
-      if (sh) add(box(0.006, L * 0.88, 0.006), [0, L * 0.44, 0.007], sh, 0, undefined, q);
+    const w = new THREE.Group(); w.position.set(s * 0.06, 0.04, -0.12); w.scale.set(s, 1, 1); g.add(w); wings.push(w);
+    const sh = new THREE.Group(); w.add(sh);
+    const el = new THREE.Group(); el.position.x = LB[0]; sh.add(el);
+    const wj = new THREE.Group(); wj.position.x = LB[1]; el.add(wj);
+    const bn = [sh, el, wj];
+    jt.push(bn);
+    bn.forEach((q, i) => {
+      add(cyl(0.05 - i * 0.012, 0.06 - i * 0.012, LB[i], 8), [LB[i] / 2, 0, 0.05], 1.5, 0.2, [0, 0, -Math.PI / 2], q);
+      add(new THREE.SphereGeometry(0.075 - i * 0.012, 10, 8), [0, 0, 0.05], 1.6, 0, undefined, q);
+    });
+    const put = (b: number, x: number, wo: number, wf: number, L: number, wd: number, z: number, kk: number, e: number, r = false, sc = false) => {
+      const q = new THREE.Group(); q.position.set(x, -0.01, z); bn[b].add(q);
+      const ln = L * (0.96 + wr() * 0.08);
+      add(sc ? scl(ln, wd) : fth(ln, wd), [0, 0, 0], kk, e, undefined, q);
+      if (r && !fl) q.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([v3(0, 0, 0.007), v3(0, ln * 0.92, 0.007)]), k.em(0.32)));
+      fs.push({ q, o: (wo - PO[b]) * D, f: (wf - PF[b]) * D });
       return q;
     };
-    const nf = fl ? 9 : 16;
-    for (let i = 0; i < nf; i++) {
-      const u = 0.04 + (i / (nf - 1)) * 0.96;
-      const q = F(u, 0.94 + wr() * 0.1, fl ? 0.42 : 0.3, -0.1 - i * 0.004, 0.22, 0.3, fl ? 0 : 1.0);
-      if (s > 0 && i === nf - 3) prm = q;
+    const np = fl ? 7 : 11;
+    for (let i = 0; i < np; i++) {
+      const f = i / (np - 1);
+      const q = put(2, 0.04 + f * 0.62, -50 + f * 124, -116 + f * 36, 1.5 + 0.4 * Math.sin(f * 2.6), fl ? 0.4 : 0.34, -0.1 + f * 0.02, 0.24, 0.32, true);
+      if (s > 0 && i === np - 3) prm = q;
     }
-    const n1 = fl ? 7 : 14;
-    for (let i = 0; i < n1; i++) { const u = 0.05 + (i / (n1 - 1)) * 0.95; F(u, 0.46 + wr() * 0.06, fl ? 0.4 : 0.3, -0.04, 0.32, 0.32, fl ? 0 : 1.0); }
+    const ns = fl ? 6 : 10;
+    for (let i = 0; i < ns; i++) { const f = i / (ns - 1); put(1, 0.08 + f * 1.26, -100 + f * 40, -106 + f * 26, 1.5 + 0.45 * f, fl ? 0.4 : 0.34, -0.08, 0.24, 0.3, true); }
+    const nt = fl ? 2 : 3;
+    for (let i = 0; i < nt; i++) { const f = i / (nt - 1); put(0, 0.2 + f * 0.4, -104 + f * 4, -102, 1.25 + 0.2 * f, 0.32, -0.07, 0.24, 0.28, true); }
+    const ng = fl ? 5 : 9;
+    for (let i = 0; i < ng; i++) { const f = i / (ng - 1); put(1, 0.15 + f * 1.15, -88 + f * 40, -98 + f * 18, 0.8, fl ? 0.36 : 0.28, 0.0, 0.34, 0.26); }
+    const nh = fl ? 2 : 4;
+    for (let i = 0; i < nh; i++) { const f = i / (nh - 1); put(2, 0.08 + f * 0.44, -34 + f * 80, -100 + f * 24, 0.8, fl ? 0.36 : 0.28, 0.0, 0.34, 0.26); }
+    const nm = fl ? 5 : 9;
+    for (let i = 0; i < nm; i++) { const f = i / (nm - 1); put(1, 0.1 + f * 1.2, -78 + f * 36, -94 + f * 16, 0.42, fl ? 0.34 : 0.28, 0.03, 0.42, 0.28, false, true); }
+    for (let i = 0; i < (fl ? 2 : 4); i++) { const f = i / (fl ? 1 : 3); put(2, 0.06 + f * 0.5, -14 + f * 70, -88, 0.4, fl ? 0.34 : 0.28, 0.03, 0.42, 0.28, false, true); }
     if (!fl) {
-      for (let i = 0; i < 14; i++) { const u = 0.05 + (i / 13) * 0.95; F(u, 0.22, 0.26, 0.01, 0.45, 0.34); }
-      for (let i = 0; i < 10; i++) { const u = 0.3 + (i / 9) * 0.7; const t = AR.getTangentAt(u); const q = new THREE.Group(); const p = AR.getPointAt(u); q.position.set(p.x, p.y, 0.05); q.rotation.z = Math.atan2(t.y, t.x) - Math.PI / 2 - 0.5; w.add(q); add(spk(0.3 + u * 0.12, 0.13, false), [0, 0, 0], 0.7, 0.36, undefined, q); }
+      for (let i = 0; i < 11; i++) { const f = i / 10; put(1, 0.06 + f * 1.3, -60 + f * 36, -80, 0.24, 0.2, 0.06, 0.5, 0.24, false, true); }
+      for (let i = 0; i < 4; i++) { const f = i / 3; put(0, 0.1 + f * 0.5, -70 + f * 20, -84, 0.26, 0.2, 0.06, 0.5, 0.24, false, true); }
+      for (let i = 0; i < 4; i++) { const f = i / 3; put(2, 0.05 + f * 0.55, 10 + f * 60, -88, 0.22, 0.18, 0.06, 0.5, 0.24, false, true); }
     }
   }
+  const pose = (sp: number, fp: number, br: number) => {
+    jt.forEach((bn) => bn.forEach((q, i) => { const o = i ? PO[i] - PO[i - 1] : PO[0], f = i ? PF[i] - PF[i - 1] : PF[0]; q.rotation.z = (f + (o - f) * sp) * D + (i ? 0 : br); }));
+    fs.forEach(({ q, o, f }) => { q.rotation.z = f + (o - f) * fp - Math.PI / 2; });
+  };
+  pose(1, 1, 0);
+  g.traverse((q) => { if (wings.some((w) => w !== q && w.getObjectById(q.id))) q.userData.ns = 1; });
   an(ho, [0.52, 0, 0], "halo", "");
   an(bl, [0, -BL + 0.2, 0], "blade", "");
   an(fu, [0, BL * 0.2, 0.05], "fuller", "");
@@ -189,9 +225,13 @@ function mkBlade(k: Kit) {
   an(prm, [0, 2.6, 0], "primaries", "");
   an(pr, [0, 0.1, 0], "pommel", "");
   return (t: number) => {
-    const f = Math.sin(t * 0.7) * 0.06;
-    wings[0].rotation.set(0, -0.22 - f, -f * 0.5);
-    wings[1].rotation.set(0, 0.22 + f, f * 0.5);
+    const c = (t + 9) % 13;
+    let sp = c < 7.4 ? 1 : c < 9 ? 1 - sm((c - 7.4) / 1.6) : c < 10 ? 0 : c < 11.6 ? bk((c - 10) / 1.6) : 1;
+    if (fl) sp = 0.32 + sp * 0.68;
+    const fp = sp > 1 ? sp : sm(cl((sp - 0.18) / 0.82));
+    const br = Math.sin(t * 1.3) * 0.05 * cl(sp);
+    pose(sp, fp, br);
+    wings.forEach((w, i) => { w.rotation.y = (i ? 1 : -1) * (0.2 + (1 - cl(sp)) * 0.25 + Math.sin(t * 0.7) * 0.04); });
     hl.rotation.z = t * 0.3;
     dsh.rotation.z = -t * 0.5;
     sw.position.y = Math.sin(t * 0.6) * 0.04;
@@ -366,7 +406,7 @@ const triA = (g: THREE.BufferGeometry) => {
 function scan(g: THREE.Group, n: number) {
   g.updateMatrixWorld(true);
   const ms: THREE.Mesh[] = [];
-  g.traverse((q) => { if ((q as THREE.Mesh).isMesh) ms.push(q as THREE.Mesh); });
+  g.traverse((q) => { if ((q as THREE.Mesh).isMesh && !q.userData.ns) ms.push(q as THREE.Mesh); });
   const ar = ms.map((m) => triA(m.geometry));
   const tot = ar.reduce((a, b) => a + b, 0) || 1;
   const pos: number[] = [], sd: number[] = [];
