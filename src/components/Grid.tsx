@@ -159,9 +159,9 @@ export default function Grid() {
 
         if (!cur) continue;
         const it = G[g].it[b];
-        const fw = mob ? Math.min(W - 28, 360) : 290;
+        const fw = mob ? Math.min(W - 28, 360) : 310;
         x.font = fl ? `400 12px ${fb}` : `400 13px ${fb}`;
-        const lines = wrap(it.d, fw - 30).slice(0, fl ? 3 : 4);
+        const lines = wrap(it.d, fw - 30).slice(0, 6);
         const lh = fl ? 15 : 17;
         const fh = 50 + lines.length * lh + 12;
         let fx: number, fy: number, pts: [number, number][];
@@ -215,13 +215,15 @@ export default function Grid() {
         x.fillStyle = ink; x.font = fl ? `400 18px ${fm}` : `600 17px ${fm}`;
         x.fillText(G[g].t.toUpperCase(), 40, 274);
         x.fillStyle = fl ? ink : "#c9cbcd"; x.font = fl ? `400 12px ${fb}` : `400 14px ${fb}`;
-        wrap(G[g].d, 260).forEach((l, i) => x.fillText(l, 40, 298 + i * 19));
+        const dl = wrap(G[g].d, 300);
+        dl.forEach((l, i) => x.fillText(l, 40, 298 + i * 19));
+        const sy = 298 + dl.length * 19 + 10;
         x.fillStyle = mid; x.font = fl ? `400 10px ${fm}` : `500 10px ${fm}`;
-        x.fillText(SERVICES[g].stack, 40, 344);
+        x.fillText(SERVICES[g].stack, 40, sy);
         G.forEach((q, a) => {
           x.globalAlpha = v * (a === g ? 1 : 0.45);
           x.fillStyle = a === g ? acc : mid;
-          x.fillRect(40 + a * 22, 360, 16, 3);
+          x.fillRect(40 + a * 22, sy + 16, 16, 3);
         });
         x.restore();
         if (!fl) {

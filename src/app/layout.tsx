@@ -12,7 +12,7 @@ const silk = Silkscreen({ variable: "--f-silk", subsets: ["latin"], weight: ["40
 
 export const metadata: Metadata = {
   title: "Henrique Arcangelo, web developer in Porto",
-  description: "Henrique Arcangelo is a freelance developer building business websites, management systems, databases, dashboards, mobile apps and AI automations, with a security check before every launch.",
+  description: "Henrique Arcangelo is a full-stack developer who builds websites, business software, databases and the servers they run on, with AI automations and security testing before every launch.",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
