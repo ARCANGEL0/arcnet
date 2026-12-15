@@ -11,8 +11,60 @@ const logo = Michroma({ variable: "--f-logo", subsets: ["latin"], weight: "400" 
 const silk = Silkscreen({ variable: "--f-silk", subsets: ["latin"], weight: ["400", "700"] });
 
 export const metadata: Metadata = {
-  title: "Henrique Arcangelo, web developer in Porto",
-  description: "Henrique Arcangelo is a full-stack developer who builds websites, business software, databases and the servers they run on, with AI automations and security testing before every launch.",
+  metadataBase: new URL("https://arcangelo.net"),
+  title: {
+    default: "Arcangelo | Freelance Full-Stack Developer & IT Solutions in Porto",
+    template: "%s | Arcangelo",
+  },
+  description:
+    "Freelance full-stack development and IT solutions in Porto, Portugal. Custom websites, web applications, business software, databases, AI automation, server infrastructure, and cybersecurity services for businesses and startups.",
+  applicationName: "Arcangelo",
+  keywords: [
+    "freelance full-stack developer",
+    "full-stack developer Porto",
+    "web developer Portugal",
+    "IT solutions Porto",
+    "custom website development",
+    "web application development",
+    "business software development",
+    "database development",
+    "AI automation services",
+    "cybersecurity services",
+    "server setup and maintenance",
+    "Next.js developer",
+    "freelance software developer Portugal",
+  ],
+  authors: [{ name: "Arcangelo", url: "https://arcangelo.net" }],
+  creator: "Arcangelo",
+  publisher: "Arcangelo",
+  alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: "https://arcangelo.net",
+    siteName: "Arcangelo",
+    title: "Arcangelo | Freelance Full-Stack Developer & IT Solutions in Porto",
+    description:
+      "Freelance full-stack development and IT solutions in Porto, Portugal. Custom websites, web applications, business software, databases, AI automation, server infrastructure, and cybersecurity services for businesses and startups.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Arcangelo | Freelance Full-Stack Developer & IT Solutions in Porto",
+    description:
+      "Freelance full-stack development and IT solutions in Porto, Portugal. Custom websites, web applications, business software, databases, AI automation, server infrastructure, and cybersecurity services for businesses and startups.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  category: "technology",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
