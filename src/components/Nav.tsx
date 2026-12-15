@@ -89,7 +89,7 @@ export default function Nav() {
             <ul className="lng-m">
               {LANGS.filter((l) => l !== lang).map((l) => (
                 <li key={l}>
-                  <button type="button" lang={l} aria-label={LNAME[l]} title={LNAME[l]} onClick={() => { setLang(l); setOpen(false); }}><Flag l={l} /></button>
+                  <button type="button" lang={l} onClick={() => { setLang(l); setOpen(false); }}><Flag l={l} /><span>{LNAME[l]}</span></button>
                 </li>
               ))}
             </ul>
