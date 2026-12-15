@@ -89,15 +89,15 @@ const star = (ro: number, ri: number, d: number, n = 5) => {
   return geo;
 };
 
-const bladeGeo = (L: number, w0: number, t0: number, n = 28) => {
+const bladeGeo = (L: number, w0: number, t0: number, n = 40) => {
   const pos: number[] = [], ix: number[] = [];
+  const R = [[-1, 0], [-0.42, 1], [0.42, 1], [1, 0], [0.42, -1], [-0.42, -1]];
   for (let i = 0; i <= n; i++) {
     const u = i / n, y = -u * L;
-    const k = u < 0.84 ? 1 - u * 0.2 : (1 - u) / 0.16 * 0.832;
-    const w = w0 * k, t = t0 * k;
-    pos.push(-w, y, 0, 0, y, t, w, y, 0, 0, y, -t);
-    if (i < n) for (let j = 0; j < 4; j++) {
-      const a = i * 4 + j, b = i * 4 + ((j + 1) % 4), c = a + 4, d = b + 4;
+    const k = u < 0.05 ? 1.08 - u * 1.6 : u < 0.78 ? 1 - (u - 0.05) * 0.16 : ((1 - u) / 0.22) * 0.883;
+    R.forEach(([x, z]) => pos.push(x * w0 * k, y, z * t0 * Math.max(k, 0.25)));
+    if (i < n) for (let j = 0; j < 6; j++) {
+      const a = i * 6 + j, b = i * 6 + ((j + 1) % 6), c = a + 6, d = b + 6;
       ix.push(a, c, b, b, c, d);
     }
   }
@@ -107,77 +107,92 @@ const bladeGeo = (L: number, w0: number, t0: number, n = 28) => {
   g.computeVertexNormals();
   return g;
 };
-const plume = (L: number, w: number) => {
+const plume = (L: number, w: number, sharp = false) => {
   const s = new THREE.Shape();
   s.moveTo(0, 0);
-  s.bezierCurveTo(w * 0.9, L * 0.12, w * 1.05, L * 0.62, w * 0.22, L);
-  s.lineTo(-w * 0.05, L * 0.96);
-  s.bezierCurveTo(-w * 0.5, L * 0.7, -w * 0.55, L * 0.22, 0, 0);
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false, curveSegments: 10 });
+  if (sharp) {
+    s.quadraticCurveTo(w * 1.1, L * 0.3, w * 0.75, L * 0.72);
+    s.lineTo(w * 0.12, L);
+    s.lineTo(-w * 0.35, L * 0.8);
+    s.quadraticCurveTo(-w * 0.55, L * 0.3, 0, 0);
+  } else {
+    s.bezierCurveTo(w * 0.9, L * 0.12, w * 1.05, L * 0.62, w * 0.22, L);
+    s.lineTo(-w * 0.05, L * 0.96);
+    s.bezierCurveTo(-w * 0.5, L * 0.7, -w * 0.55, L * 0.22, 0, 0);
+  }
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false, curveSegments: 8 });
   g.translate(0, 0, -0.006);
+  return g;
+};
+const quil = () => {
+  const s = new THREE.Shape();
+  s.moveTo(0.12, 0.09); s.lineTo(0.42, 0.1); s.lineTo(0.7, 0.02); s.lineTo(0.98, -0.2); s.lineTo(0.74, -0.08); s.lineTo(0.46, -0.06); s.lineTo(0.12, -0.07); s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 1 });
+  g.translate(0, 0, -0.05);
   return g;
 };
 
 function mkBlade(k: Kit) {
   const { add, an, g } = k;
   const sw = new THREE.Group(); g.add(sw);
-  const bl = add(bladeGeo(3.3, 0.17, 0.045), [0, -0.12, 0], 0.85, 0.35, undefined, sw);
-  add(box(0.02, 2.5, 0.1), [0, -1.45, 0], 2, 0, undefined, sw);
-  const ric = add(rb(0.38, 0.22, 0.1, 0.02), [0, -0.05, 0], 1.1, 0.3, undefined, sw);
-  for (let i = 0; i < 6; i++) add(new THREE.OctahedronGeometry(0.03), [0, -0.5 - i * 0.32, 0.05], 2.6, 0, undefined, sw);
-  const gd = add(rb(0.78, 0.11, 0.2, 0.04), [0, 0.1, 0], 1.1, 0.3, undefined, sw);
-  for (const s of [-1, 1]) {
-    for (let i = 0; i < 4; i++) {
-      const th = (s > 0 ? 0 : Math.PI) + s * (0.35 + i * 0.32);
-      const q = new THREE.Group(); q.position.set(s * (0.28 + i * 0.05), 0.12 + i * 0.03, -0.02 - i * 0.01); q.rotation.z = th - Math.PI / 2; sw.add(q);
-      add(plume(0.62 - i * 0.08, 0.12), [0, 0, 0], 1.2, 0.3, undefined, q);
-    }
+  const bl = add(bladeGeo(3.5, 0.2, 0.05), [0, -0.06, 0], 0.8, 0.4, undefined, sw);
+  add(box(0.018, 2.35, 0.11), [0, -1.35, 0], 2.2, 0, undefined, sw);
+  const ric = add(rb(0.44, 0.2, 0.11, 0.02), [0, -0.1, 0], 1.05, 0.4, undefined, sw);
+  for (let i = 0; i < 14; i++) { const l = (i * 5) % 3 === 0 ? 0.11 : 0.055; add(box(0.012, l, 0.012), [0, -0.42 - i * 0.13, 0.07], 2.6, 0, undefined, sw); }
+  for (const sd of [-1, 1]) {
+    const q = add(quil(), [0, 0.06, 0], 1.15, 0.45, undefined, sw);
+    q.scale.x = sd;
   }
-  const gem = add(new THREE.OctahedronGeometry(0.12), [0, 0.1, 0.12], 2.2, 0.35, undefined, sw);
-  add(new THREE.TorusGeometry(0.17, 0.018, 6, 40), [0, 0.1, 0.1], 1.8, 0, undefined, sw);
-  const gp = add(cyl(0.065, 0.07, 0.72, 16), [0, 0.52, 0], 1, 0.22, undefined, sw);
-  add(helix(0.075, 0.64, 9, 0.011), [0, 0.2, 0], 2, 0, undefined, sw);
-  for (const y of [0.18, 0.88]) add(new THREE.TorusGeometry(0.085, 0.02, 6, 24), [0, y, 0], 1.8, 0, [Math.PI / 2, 0, 0], sw);
-  const pr = add(new THREE.TorusGeometry(0.14, 0.035, 8, 36), [0, 1.06, 0], 1.6, 0, undefined, sw);
-  add(new THREE.OctahedronGeometry(0.075), [0, 1.06, 0], 2.4, 0.35, undefined, sw);
-  const hl = new THREE.Group(); hl.position.set(0, 1.55, -0.05); hl.rotation.x = Math.PI / 2 - 0.45; g.add(hl);
-  const ho = add(new THREE.TorusGeometry(0.52, 0.04, 10, 80), [0, 0, 0], 1.7, 0, undefined, hl);
-  add(new THREE.TorusGeometry(0.62, 0.008, 4, 80), [0, 0, 0], 2.2, 0, undefined, hl);
-  const rays = new THREE.Group(); hl.add(rays);
-  for (let i = 0; i < 24; i++) { const q = (i / 24) * TAU, r = i % 2 ? 0.7 : 0.78; add(box(0.012, i % 2 ? 0.1 : 0.2, 0.012), [Math.cos(q) * r, Math.sin(q) * r, 0], 2.4, 0, [0, 0, q - Math.PI / 2], rays); }
+  add(cyl(0.17, 0.17, 0.16, 8), [0, 0.06, 0], 1.2, 0.45, [Math.PI / 2, 0, Math.PI / 8], sw);
+  add(new THREE.TorusGeometry(0.17, 0.012, 4, 8), [0, 0.06, 0.09], 2, 0, [0, 0, Math.PI / 8], sw);
+  const gem = add(new THREE.OctahedronGeometry(0.1), [0, 0.06, 0.1], 2.8, 0.4, undefined, sw);
+  const gp = add(cyl(0.068, 0.075, 0.78, 16), [0, 0.56, 0], 0.95, 0.2, undefined, sw);
+  for (const sd of [-1, 1]) { const hw = add(helix(0.074, 0.7, 4, 0.012), [0, 0.2, 0], 1.8, 0, undefined, sw); hw.scale.x = sd; }
+  for (const y of [0.19, 0.93]) add(new THREE.TorusGeometry(0.08, 0.016, 4, 24), [0, y, 0], 1.7, 0, [Math.PI / 2, 0, 0], sw);
+  add(cyl(0.1, 0.08, 0.06, 8), [0, 0.98, 0], 1.3, 0.3, undefined, sw);
+  const pr = add(new THREE.OctahedronGeometry(0.13), [0, 1.14, 0], 2.2, 0.45, undefined, sw);
+  pr.scale.set(1, 1.45, 1);
+  add(new THREE.TorusGeometry(0.15, 0.014, 4, 30), [0, 1.14, 0], 1.8, 0, undefined, sw);
+  const hl = new THREE.Group(); hl.position.set(0, 1.72, -0.05); hl.rotation.x = Math.PI / 2 - 0.42; g.add(hl);
+  const ho = add(new THREE.TorusGeometry(0.55, 0.032, 10, 90), [0, 0, 0], 1.9, 0, undefined, hl);
+  add(new THREE.TorusGeometry(0.66, 0.006, 4, 90), [0, 0, 0], 2.2, 0, undefined, hl);
+  add(new THREE.TorusGeometry(0.46, 0.005, 4, 90), [0, 0, 0], 1.6, 0, undefined, hl);
+  const dsh = new THREE.Group(); hl.add(dsh);
+  for (let i = 0; i < 36; i++) { if (i % 6 === 5) continue; const q = (i / 36) * TAU; add(box(0.075, 0.012, 0.012), [Math.cos(q) * 0.6, Math.sin(q) * 0.6, 0], 2.4, 0, [0, 0, q + Math.PI / 2], dsh); }
   const wings: THREE.Group[] = [];
   const prim: THREE.Group[] = [];
   const wr = rnd(5);
   for (const s of [-1, 1]) {
-    const w = new THREE.Group(); w.position.set(s * 0.12, 0.2, -0.2); w.scale.set(s * 0.78, 0.78, 0.78); g.add(w); wings.push(w);
-    const P = (u: number) => { const a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; return [a * 0.05 + b * 0.7 + c * 1.55, a * 0.02 + b * 1.3 + c * 1.05]; };
-    const ang = (u: number) => (u < 0.76 ? -1.66 + (u / 0.76) * 0.96 : -0.62 + ((u - 0.76) / 0.24) * 0.72);
-    add(tube([0, 0.15, 0.35, 0.55, 0.75, 0.9, 1].map((u) => [...P(u), 0]), 0.035, 40), [0, 0, 0], 1.5, 0, undefined, w);
-    const F = (u: number, L: number, wd: number, z: number, kk: number, sh = true) => {
+    const w = new THREE.Group(); w.position.set(s * 0.3, 0.24, -0.32); w.scale.set(s * 0.82, 0.82, 0.82); g.add(w); wings.push(w);
+    const P = (u: number) => { const a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; return [a * 0.05 + b * 0.32 + c * 1.6, a * 0.0 + b * 1.55 + c * 1.8]; };
+    const ang = (u: number) => (u < 0.74 ? -1.5 + (u / 0.74) * 0.8 : -0.7 + ((u - 0.74) / 0.26) * 1.25);
+    add(tube([0, 0.15, 0.3, 0.5, 0.7, 0.85, 1].map((u) => [...P(u), 0]), 0.04, 48), [0, 0, 0], 1.6, 0, undefined, w);
+    const F = (u: number, L: number, wd: number, z: number, kk: number, sh = true, sharp = false) => {
       const [px, py] = P(u);
       const q = new THREE.Group(); q.position.set(px, py, z); q.rotation.z = ang(u) - Math.PI / 2; w.add(q);
-      add(plume(L, wd), [0, 0, 0], kk, 0.22, undefined, q);
+      add(plume(L, wd, sharp), [0, 0, 0], kk, 0.24, undefined, q);
       if (sh) add(box(0.007, L * 0.86, 0.007), [0, L * 0.43, 0.008], 1.9, 0, undefined, q);
       return q;
     };
-    for (let i = 0; i < 15; i++) { const u = 0.04 + (i / 14) * 0.7; F(u, (0.72 + u * 0.85) * (0.96 + wr() * 0.08), 0.2, -0.06 - i * 0.002, 0.62); }
-    for (let i = 0; i < 8; i++) { const u = 0.77 + (i / 7) * 0.23; const q = F(u, (1.55 - Math.abs(i - 2.5) * 0.06) * (0.97 + wr() * 0.06), 0.15, -0.1 - i * 0.003, 0.58); if (s > 0) prim.push(q); }
-    for (let i = 0; i < 16; i++) { const u = 0.03 + (i / 15) * 0.94; F(u, 0.5 + u * 0.12, 0.16, 0.0, 0.9); }
-    for (let i = 0; i < 18; i++) { const u = 0.02 + (i / 17) * 0.96; F(u, 0.27, 0.12, 0.04, 1.25, false); }
+    for (let i = 0; i < 16; i++) { const u = 0.03 + (i / 15) * 0.7; F(u, (1.05 + u * 1.05) * (0.95 + wr() * 0.1), 0.2, -0.07 - i * 0.002, 0.6, true, true); }
+    for (let i = 0; i < 10; i++) { const u = 0.75 + (i / 9) * 0.25; const q = F(u, (2.15 - Math.abs(i - 3) * 0.08) * (0.97 + wr() * 0.06), 0.15, -0.11 - i * 0.003, 0.62, true, true); if (s > 0) prim.push(q); }
+    for (let i = 0; i < 16; i++) { const u = 0.03 + (i / 15) * 0.95; F(u, 0.72 + u * 0.18, 0.17, -0.01, 0.85, true, true); }
+    for (let i = 0; i < 18; i++) { const u = 0.02 + (i / 17) * 0.96; F(u, 0.42, 0.14, 0.03, 1.1, false); }
+    for (let i = 0; i < 20; i++) { const u = 0.02 + (i / 19) * 0.97; F(u, 0.2, 0.1, 0.06, 1.4, false); }
   }
-  an(ho, [0.52, 0, 0], "halo", "");
-  an(bl, [0, -3.25, 0], "blade", "");
+  an(ho, [0.55, 0, 0], "halo", "");
+  an(bl, [0, -3.35, 0], "blade", "");
   an(gem, [0, 0, 0.08], "crossguard", "");
   an(gp, [0, 0.12, 0.07], "grip", "");
-  an(prim[3], [0, 1.4, 0], "primaries", "");
-  an(pr, [0, 0.14, 0], "pommel", "");
-  an(ric, [0.19, 0, 0], "ricasso", "");
+  an(prim[4], [0, 1.9, 0], "primaries", "");
+  an(pr, [0, 0.12, 0], "pommel", "");
+  an(ric, [0.22, 0, 0], "ricasso", "");
   return (t: number) => {
-    const f = Math.sin(t * 0.8) * 0.12;
-    wings[0].rotation.set(0, -0.28 - f, -f * 0.5);
-    wings[1].rotation.set(0, 0.28 + f, f * 0.5);
-    hl.rotation.z = t * 0.35;
-    rays.rotation.z = -t * 0.6;
+    const f = Math.sin(t * 0.7) * 0.07;
+    wings[0].rotation.set(0, -0.18 - f, -f * 0.6);
+    wings[1].rotation.set(0, 0.18 + f, f * 0.6);
+    hl.rotation.z = t * 0.3;
+    dsh.rotation.z = -t * 0.5;
     sw.position.y = Math.sin(t * 0.6) * 0.04;
   };
 }
@@ -312,7 +327,7 @@ function mkDish(k: Kit) {
 }
 
 const MK: [((k: Kit) => (t: number) => void) | null, string, [string, string], [number, number], boolean][] = [
-  [mkBlade, "arcangelo.sys", ["design, code", "and security"], [0.06, 0.18], false],
+  [mkBlade, "arcangelo.sys", ["design, code", "and security"], [0.04, 0], false],
   [null, "site.html", ["fast pages", "on any screen"], [0.42, -0.62], false],
   [null, "panel.app", ["your data", "in one place"], [0.42, 0.55], false],
   [null, "agent.mcp", ["models wired", "to your tools"], [0.62, -0.45], true],
@@ -458,7 +473,7 @@ function Specimens({ specs, fl, mob }: { specs: (Spec | null)[]; fl: boolean; mo
       s.o.position.set(mob ? wx * 0.3 + (sv ? 0.5 : 0) : (px0 + jx + wx) * ax - d * 1.8 * dir * mv, (mob ? (sv ? -0.15 : i ? 0 : 0.55) : py0 + jy + wy) + d * 0.7 * mv + Math.sin(t * 0.5 + i) * 0.04, mob ? 0 : Math.sin(t * 0.09 + jp) * 0.4);
       s.o.rotation.set(
         s.rot[0] + Math.sin(t * 0.13 + i * 2) * 0.08 + ms.y * 0.12,
-        s.rot[1] + (i ? jy2 : jy2 * 0.3) + Math.sin(t * 0.19 + i) * (i ? 0.5 : 0.22) + d * 2.2 * dir * mv + ms.x * (i ? 0.35 : 0.2),
+        s.rot[1] + (i ? jy2 : 0) + Math.sin(t * 0.19 + i) * (i ? 0.5 : 0.14) + d * 2.2 * dir * mv + ms.x * (i ? 0.35 : 0.2),
         Math.sin(t * 0.11 + i) * 0.04,
       );
       const pulse = Math.pow(Math.max(0, Math.sin(t * 0.42 + i * 1.3)), 6) * 0.2;
