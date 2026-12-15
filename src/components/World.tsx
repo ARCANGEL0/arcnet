@@ -73,13 +73,6 @@ const helix = (r: number, h: number, n: number, tr: number) => {
 };
 const tube = (pts: number[][], r: number, seg = 48) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((q) => v3(q[0], q[1], q[2]))), seg, r, 8);
 
-const leaf = (L: number, w: number, d = 0.018) => {
-  const s = new THREE.Shape();
-  s.moveTo(0, 0); s.quadraticCurveTo(w, L * 0.35, w * 0.35, L * 0.92); s.lineTo(0, L); s.quadraticCurveTo(-w * 0.6, L * 0.4, 0, 0);
-  const geo = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false, curveSegments: 8 });
-  geo.translate(0, 0, -d / 2);
-  return geo;
-};
 const star = (ro: number, ri: number, d: number, n = 5) => {
   const s = new THREE.Shape();
   for (let i = 0; i < n * 2; i++) { const q = (i / (n * 2)) * TAU + Math.PI / 2; const r = i % 2 ? ri : ro; i ? s.lineTo(Math.cos(q) * r, Math.sin(q) * r) : s.moveTo(Math.cos(q) * r, Math.sin(q) * r); }
@@ -89,13 +82,13 @@ const star = (ro: number, ri: number, d: number, n = 5) => {
   return geo;
 };
 
-const bladeGeo = (L: number, w0: number, t0: number, n = 40) => {
+const bladeGeo = (L: number, w0: number, t0: number, n = 60) => {
   const pos: number[] = [], ix: number[] = [];
-  const R = [[-1, 0], [-0.42, 1], [0.42, 1], [1, 0], [0.42, -1], [-0.42, -1]];
+  const R = [[-1, 0], [-0.5, 1], [0.5, 1], [1, 0], [0.5, -1], [-0.5, -1]];
   for (let i = 0; i <= n; i++) {
     const u = i / n, y = -u * L;
-    const k = u < 0.05 ? 1.08 - u * 1.6 : u < 0.78 ? 1 - (u - 0.05) * 0.16 : ((1 - u) / 0.22) * 0.883;
-    R.forEach(([x, z]) => pos.push(x * w0 * k, y, z * t0 * Math.max(k, 0.25)));
+    const k = u < 0.03 ? 1.05 - u * 1.6 : u < 0.84 ? 1 - (u - 0.03) * 0.3 : 0.757 * Math.pow((1 - u) / 0.16, 0.85);
+    R.forEach(([x, z]) => pos.push(x * w0 * k, y, z * t0 * Math.max(k, 0.3)));
     if (i < n) for (let j = 0; j < 6; j++) {
       const a = i * 6 + j, b = i * 6 + ((j + 1) % 6), c = a + 6, d = b + 6;
       ix.push(a, c, b, b, c, d);
@@ -107,90 +100,96 @@ const bladeGeo = (L: number, w0: number, t0: number, n = 40) => {
   g.computeVertexNormals();
   return g;
 };
-const plume = (L: number, w: number, sharp = false) => {
+const fth = (L: number, w: number, jag = 0) => {
   const s = new THREE.Shape();
-  s.moveTo(0, 0);
-  if (sharp) {
-    s.quadraticCurveTo(w * 1.1, L * 0.3, w * 0.75, L * 0.72);
-    s.lineTo(w * 0.12, L);
-    s.lineTo(-w * 0.35, L * 0.8);
-    s.quadraticCurveTo(-w * 0.55, L * 0.3, 0, 0);
-  } else {
-    s.bezierCurveTo(w * 0.9, L * 0.12, w * 1.05, L * 0.62, w * 0.22, L);
-    s.lineTo(-w * 0.05, L * 0.96);
-    s.bezierCurveTo(-w * 0.5, L * 0.7, -w * 0.55, L * 0.22, 0, 0);
-  }
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false, curveSegments: 8 });
-  g.translate(0, 0, -0.006);
+  s.moveTo(-w * 0.18, 0);
+  s.quadraticCurveTo(-w * 0.55, L * 0.2, -w * 0.5, L * 0.55);
+  if (jag) { s.lineTo(-w * 0.62, L * 0.64); s.lineTo(-w * 0.44, L * 0.68); }
+  s.quadraticCurveTo(-w * 0.42, L * 0.86, 0, L);
+  s.quadraticCurveTo(w * 0.36, L * 0.84, w * 0.5, L * 0.6);
+  if (jag) { s.lineTo(w * 0.6, L * 0.48); s.lineTo(w * 0.46, L * 0.44); }
+  s.quadraticCurveTo(w * 0.52, L * 0.18, w * 0.18, 0);
+  s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.01, bevelEnabled: false, curveSegments: 6 });
+  g.translate(0, 0, -0.005);
   return g;
 };
 const quil = () => {
   const s = new THREE.Shape();
-  s.moveTo(0.12, 0.09); s.lineTo(0.42, 0.1); s.lineTo(0.7, 0.02); s.lineTo(0.98, -0.2); s.lineTo(0.74, -0.08); s.lineTo(0.46, -0.06); s.lineTo(0.12, -0.07); s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 1 });
-  g.translate(0, 0, -0.05);
+  s.moveTo(0, 0.07);
+  s.quadraticCurveTo(0.42, 0.07, 0.66, -0.02);
+  s.quadraticCurveTo(0.78, -0.07, 0.8, -0.2);
+  s.lineTo(0.72, -0.19);
+  s.quadraticCurveTo(0.7, -0.1, 0.6, -0.07);
+  s.quadraticCurveTo(0.4, -0.03, 0, -0.04);
+  s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.08, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 1, curveSegments: 10 });
+  g.translate(0, 0, -0.04);
   return g;
 };
 
 function mkBlade(k: Kit) {
   const { add, an, g } = k;
   const sw = new THREE.Group(); g.add(sw);
-  const bl = add(bladeGeo(3.5, 0.2, 0.05), [0, -0.06, 0], 0.8, 0.4, undefined, sw);
-  add(box(0.018, 2.35, 0.11), [0, -1.35, 0], 2.2, 0, undefined, sw);
-  const ric = add(rb(0.44, 0.2, 0.11, 0.02), [0, -0.1, 0], 1.05, 0.4, undefined, sw);
-  for (let i = 0; i < 14; i++) { const l = (i * 5) % 3 === 0 ? 0.11 : 0.055; add(box(0.012, l, 0.012), [0, -0.42 - i * 0.13, 0.07], 2.6, 0, undefined, sw); }
-  for (const sd of [-1, 1]) {
-    const q = add(quil(), [0, 0.06, 0], 1.15, 0.45, undefined, sw);
-    q.scale.x = sd;
-  }
-  add(cyl(0.17, 0.17, 0.16, 8), [0, 0.06, 0], 1.2, 0.45, [Math.PI / 2, 0, Math.PI / 8], sw);
-  add(new THREE.TorusGeometry(0.17, 0.012, 4, 8), [0, 0.06, 0.09], 2, 0, [0, 0, Math.PI / 8], sw);
-  const gem = add(new THREE.OctahedronGeometry(0.1), [0, 0.06, 0.1], 2.8, 0.4, undefined, sw);
-  const gp = add(cyl(0.068, 0.075, 0.78, 16), [0, 0.56, 0], 0.95, 0.2, undefined, sw);
-  for (const sd of [-1, 1]) { const hw = add(helix(0.074, 0.7, 4, 0.012), [0, 0.2, 0], 1.8, 0, undefined, sw); hw.scale.x = sd; }
-  for (const y of [0.19, 0.93]) add(new THREE.TorusGeometry(0.08, 0.016, 4, 24), [0, y, 0], 1.7, 0, [Math.PI / 2, 0, 0], sw);
-  add(cyl(0.1, 0.08, 0.06, 8), [0, 0.98, 0], 1.3, 0.3, undefined, sw);
-  const pr = add(new THREE.OctahedronGeometry(0.13), [0, 1.14, 0], 2.2, 0.45, undefined, sw);
-  pr.scale.set(1, 1.45, 1);
-  add(new THREE.TorusGeometry(0.15, 0.014, 4, 30), [0, 1.14, 0], 1.8, 0, undefined, sw);
-  const hl = new THREE.Group(); hl.position.set(0, 1.72, -0.05); hl.rotation.x = Math.PI / 2 - 0.42; g.add(hl);
-  const ho = add(new THREE.TorusGeometry(0.55, 0.032, 10, 90), [0, 0, 0], 1.9, 0, undefined, hl);
-  add(new THREE.TorusGeometry(0.66, 0.006, 4, 90), [0, 0, 0], 2.2, 0, undefined, hl);
-  add(new THREE.TorusGeometry(0.46, 0.005, 4, 90), [0, 0, 0], 1.6, 0, undefined, hl);
+  const BL = 5.2;
+  const bl = add(bladeGeo(BL, 0.15, 0.04), [0, -0.05, 0], 0.8, 0.4, undefined, sw);
+  const fu = add(box(0.03, BL * 0.66, 0.09), [0, -0.12 - BL * 0.33, 0], 2.1, 0, undefined, sw);
+  for (let i = 0; i < 10; i++) add(box(0.01, (i * 7) % 3 ? 0.05 : 0.1, 0.01), [0, -0.5 - i * 0.12, 0.05], 2.6, 0, undefined, sw);
+  for (const sd of [-1, 1]) { const q = add(quil(), [0, 0.02, 0], 1.15, 0.45, undefined, sw); q.scale.x = sd; }
+  const gd = add(rb(0.28, 0.16, 0.14, 0.03), [0, 0.02, 0], 1.2, 0.45, undefined, sw);
+  add(new THREE.OctahedronGeometry(0.05), [0, 0.02, 0.08], 2.8, 0, undefined, sw);
+  const gp = add(cyl(0.062, 0.07, 1.25, 16), [0, 0.72, 0], 0.95, 0.2, undefined, sw);
+  for (const sd of [-1, 1]) { const hw = add(helix(0.068, 1.15, 7, 0.012), [0, 0.13, 0], 1.7, 0, undefined, sw); hw.scale.x = sd; }
+  for (const y of [0.12, 1.34]) add(new THREE.TorusGeometry(0.075, 0.015, 4, 24), [0, y, 0], 1.7, 0, [Math.PI / 2, 0, 0], sw);
+  const pr = add(rb(0.17, 0.3, 0.12, 0.03), [0, 1.53, 0], 1.3, 0.45, undefined, sw);
+  add(new THREE.OctahedronGeometry(0.035), [0, 1.53, 0.07], 2.8, 0, undefined, sw);
+  add(cyl(0.03, 0.05, 0.08, 6), [0, 1.72, 0], 1.4, 0.3, undefined, sw);
+  const hl = new THREE.Group(); hl.position.set(0, 2.35, -0.05); hl.rotation.x = Math.PI / 2 - 0.42; g.add(hl);
+  const ho = add(new THREE.TorusGeometry(0.52, 0.03, 10, 90), [0, 0, 0], 1.9, 0, undefined, hl);
+  add(new THREE.TorusGeometry(0.62, 0.006, 4, 90), [0, 0, 0], 2.2, 0, undefined, hl);
+  add(new THREE.TorusGeometry(0.43, 0.005, 4, 90), [0, 0, 0], 1.6, 0, undefined, hl);
   const dsh = new THREE.Group(); hl.add(dsh);
-  for (let i = 0; i < 36; i++) { if (i % 6 === 5) continue; const q = (i / 36) * TAU; add(box(0.075, 0.012, 0.012), [Math.cos(q) * 0.6, Math.sin(q) * 0.6, 0], 2.4, 0, [0, 0, q + Math.PI / 2], dsh); }
+  for (let i = 0; i < 36; i++) { if (i % 6 === 5) continue; const q = (i / 36) * TAU; add(box(0.07, 0.012, 0.012), [Math.cos(q) * 0.57, Math.sin(q) * 0.57, 0], 2.4, 0, [0, 0, q + Math.PI / 2], dsh); }
   const wings: THREE.Group[] = [];
-  const prim: THREE.Group[] = [];
+  let prm: THREE.Object3D = g;
   const wr = rnd(5);
+  const fl = k.sh.uFl.value > 0.5;
   for (const s of [-1, 1]) {
-    const w = new THREE.Group(); w.position.set(s * 0.3, 0.24, -0.32); w.scale.set(s * 0.82, 0.82, 0.82); g.add(w); wings.push(w);
-    const P = (u: number) => { const a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; return [a * 0.05 + b * 0.32 + c * 1.6, a * 0.0 + b * 1.55 + c * 1.8]; };
-    const ang = (u: number) => (u < 0.74 ? -1.5 + (u / 0.74) * 0.8 : -0.7 + ((u - 0.74) / 0.26) * 1.25);
-    add(tube([0, 0.15, 0.3, 0.5, 0.7, 0.85, 1].map((u) => [...P(u), 0]), 0.04, 48), [0, 0, 0], 1.6, 0, undefined, w);
-    const F = (u: number, L: number, wd: number, z: number, kk: number, sh = true, sharp = false) => {
+    const w = new THREE.Group(); w.position.set(s * 0.12, 0, -0.3); w.scale.set(s, 1, 1); g.add(w); wings.push(w);
+    const A = [0.14, 0.7], C = [1.0, 1.85], B = [2.45, 3.45];
+    const P = (u: number) => { const a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; return [a * A[0] + b * C[0] + c * B[0], a * A[1] + b * C[1] + c * B[1]]; };
+    add(tube([0, 0.12, 0.25, 0.4, 0.55, 0.7, 0.85, 1].map((u) => [...P(u), 0.04]), 0.03, 60), [0, 0, 0], 1.5, 0, undefined, w);
+    const F = (u: number, L: number, wd: number, z: number, kk: number, lean: number, jag = 0, e = 0.3, sh = 1.4) => {
       const [px, py] = P(u);
-      const q = new THREE.Group(); q.position.set(px, py, z); q.rotation.z = ang(u) - Math.PI / 2; w.add(q);
-      add(plume(L, wd, sharp), [0, 0, 0], kk, 0.24, undefined, q);
-      if (sh) add(box(0.007, L * 0.86, 0.007), [0, L * 0.43, 0.008], 1.9, 0, undefined, q);
+      const q = new THREE.Group(); q.position.set(px, py, z); q.rotation.z = Math.PI + lean; w.add(q);
+      add(fth(L, wd, jag), [0, 0, 0], kk, e, undefined, q);
+      if (sh) add(box(0.006, L * 0.9, 0.006), [0, L * 0.45, 0.007], sh, 0, undefined, q);
       return q;
     };
-    for (let i = 0; i < 16; i++) { const u = 0.03 + (i / 15) * 0.7; F(u, (1.05 + u * 1.05) * (0.95 + wr() * 0.1), 0.2, -0.07 - i * 0.002, 0.6, true, true); }
-    for (let i = 0; i < 10; i++) { const u = 0.75 + (i / 9) * 0.25; const q = F(u, (2.15 - Math.abs(i - 3) * 0.08) * (0.97 + wr() * 0.06), 0.15, -0.11 - i * 0.003, 0.62, true, true); if (s > 0) prim.push(q); }
-    for (let i = 0; i < 16; i++) { const u = 0.03 + (i / 15) * 0.95; F(u, 0.72 + u * 0.18, 0.17, -0.01, 0.85, true, true); }
-    for (let i = 0; i < 18; i++) { const u = 0.02 + (i / 17) * 0.96; F(u, 0.42, 0.14, 0.03, 1.1, false); }
-    for (let i = 0; i < 20; i++) { const u = 0.02 + (i / 19) * 0.97; F(u, 0.2, 0.1, 0.06, 1.4, false); }
+    const yb = (u: number) => -0.5 - Math.pow(u, 1.1) * 1.9;
+    const ln = (u: number) => P(u)[1] - yb(u);
+    const np = fl ? 7 : 11;
+    for (let i = 0; i < np; i++) {
+      const u = 0.05 + (i / (np - 1)) * 0.95;
+      const q = F(u, ln(u) * (0.95 + wr() * 0.08), fl ? 0.66 : 0.5, -0.12 - i * 0.004, 0.26, -0.34 + u * 0.5, fl ? 0 : i % 2, 0.26, i % 2 || fl ? 0 : 1.1);
+      if (s > 0 && i === np - 3) prm = q;
+    }
+    if (!fl) for (let i = 0; i < 11; i++) { const u = 0.07 + (i / 10) * 0.9; F(u, ln(u) * 0.56, 0.46, -0.05, 0.34, -0.28 + u * 0.4, (i + 1) % 2, 0.3, 0); }
+    const nc = fl ? 8 : 12;
+    for (let i = 0; i < nc; i++) { const u = 0.03 + (i / (nc - 1)) * 0.95; F(u, 0.75 + u * 0.45, fl ? 0.48 : 0.36, 0.0, 0.5, -0.2 + u * 0.3, fl ? 0 : 1, 0.36, fl ? 0 : 1.2); }
+    if (!fl) for (let i = 0; i < 12; i++) { const u = 0.02 + (i / 11) * 0.96; F(u, 0.38 + u * 0.14, 0.28, 0.05, 0.72, -0.12 + u * 0.2, 0, 0.4, 0); }
   }
-  an(ho, [0.55, 0, 0], "halo", "");
-  an(bl, [0, -3.35, 0], "blade", "");
-  an(gem, [0, 0, 0.08], "crossguard", "");
-  an(gp, [0, 0.12, 0.07], "grip", "");
-  an(prim[4], [0, 1.9, 0], "primaries", "");
-  an(pr, [0, 0.12, 0], "pommel", "");
-  an(ric, [0.22, 0, 0], "ricasso", "");
+  an(ho, [0.52, 0, 0], "halo", "");
+  an(bl, [0, -BL + 0.2, 0], "blade", "");
+  an(fu, [0, BL * 0.2, 0.05], "fuller", "");
+  an(gd, [0, 0, 0.08], "crossguard", "");
+  an(gp, [0, 0.2, 0.07], "grip", "");
+  an(prm, [0, 2.6, 0], "primaries", "");
+  an(pr, [0, 0.1, 0], "pommel", "");
   return (t: number) => {
-    const f = Math.sin(t * 0.7) * 0.07;
-    wings[0].rotation.set(0, -0.18 - f, -f * 0.6);
-    wings[1].rotation.set(0, 0.18 + f, f * 0.6);
+    const f = Math.sin(t * 0.7) * 0.06;
+    wings[0].rotation.set(0, -0.22 - f, -f * 0.5);
+    wings[1].rotation.set(0, 0.22 + f, f * 0.5);
     hl.rotation.z = t * 0.3;
     dsh.rotation.z = -t * 0.5;
     sw.position.y = Math.sin(t * 0.6) * 0.04;
@@ -432,9 +431,9 @@ const SL: [number, number][][] = [
   [[0.2, 0.7], [1.95, 0.65], [1.1, 0.75]],
   [[2.1, 0.66], [0.6, 0.7], [1.35, 0.62]],
   [[1.15, 1.05], [2.15, 1.0], [-0.2, 1.08]],
-  [[-1.4, 1.25], [0.4, 1.3], [1.9, 1.25]],
+  [[2.2, 0.95]],
 ];
-const PS = [1.1, 0.5, 0.5, 0.52, 0.52, 0.56, 0.76, 0.7, 0.66];
+const PS = [1.1, 0.5, 0.5, 0.52, 0.52, 0.56, 0.76, 0.7, 2.1];
 const jr = rnd(1 + Math.floor(Math.random() * 99999));
 const POS: [number, number, number][] = SL.map((o, i) => { const q = o[Math.floor(Math.random() * o.length)]; return [q[0], q[1], PS[i]]; });
 const JIT = POS.map(() => [(jr() - 0.5) * 0.45, (jr() - 0.5) * 0.2, jr() * TAU, (jr() - 0.5) * 0.9]);
@@ -469,8 +468,8 @@ function Specimens({ specs, fl, mob }: { specs: (Spec | null)[]; fl: boolean; mo
       const dir = i % 2 ? 1 : -1;
       const wx = Math.sin(t * 0.11 + jp) * 0.28 * mv, wy = Math.sin(t * 0.13 + jp * 1.7) * 0.12 * mv;
       const sv = i >= 1 && i <= 4;
-      s.o.scale.setScalar(s.sc * (mob ? (sv ? 0.62 : i ? 1 : 0.72) : ps));
-      s.o.position.set(mob ? wx * 0.3 + (sv ? 0.5 : 0) : (px0 + jx + wx) * ax - d * 1.8 * dir * mv, (mob ? (sv ? -0.15 : i ? 0 : 0.55) : py0 + jy + wy) + d * 0.7 * mv + Math.sin(t * 0.5 + i) * 0.04, mob ? 0 : Math.sin(t * 0.09 + jp) * 0.4);
+      s.o.scale.setScalar(s.sc * (mob ? (sv ? 0.62 : i === 8 ? 1.5 : i ? 1 : 0.86) : ps));
+      s.o.position.set(mob ? wx * 0.3 + (sv ? 0.5 : i === 8 ? 0.7 : 0) : (px0 + jx + wx) * ax - d * 1.8 * dir * mv, (mob ? (sv ? -0.15 : i ? 0 : 0.55) : py0 + jy + wy) + d * 0.7 * mv + Math.sin(t * 0.5 + i) * 0.04, mob ? 0 : Math.sin(t * 0.09 + jp) * 0.4);
       s.o.rotation.set(
         s.rot[0] + Math.sin(t * 0.13 + i * 2) * 0.08 + ms.y * 0.12,
         s.rot[1] + (i ? jy2 : 0) + Math.sin(t * 0.19 + i) * (i ? 0.5 : 0.14) + d * 2.2 * dir * mv + ms.x * (i ? 0.35 : 0.2),
@@ -491,57 +490,103 @@ function Specimens({ specs, fl, mob }: { specs: (Spec | null)[]; fl: boolean; mo
 type Lm = { tick: (t: number) => void; at: { o: THREE.Object3D; p: number[]; r: number }[] };
 
 function lmWeb(k: Kit, P: THREE.Group): Lm {
-  const { add, wire } = k;
+  const { add, wire, em } = k;
   add(cyl(1.5, 1.6, 0.12, 6), [0, 0.06, 0], 0.7, 0.35, undefined, P);
-  const gb = new THREE.Group(); gb.position.set(-0.2, 1.45, 0); P.add(gb);
-  wire(new THREE.SphereGeometry(0.78, 16, 10), [0, 0, 0], 0.5, gb);
-  const glb = add(new THREE.SphereGeometry(0.76, 28, 18), [0, 0, 0], 0.55, 0, undefined, gb);
-  add(cyl(0.05, 0.12, 0.6, 8), [-0.2, 0.42, 0], 0.9, 0.3, undefined, P);
-  const orb = new THREE.Group(); orb.position.copy(gb.position); orb.rotation.set(1.2, 0, 0.3); P.add(orb);
-  add(new THREE.TorusGeometry(1.08, 0.012, 4, 90), [0, 0, 0], 1.8, 0, undefined, orb);
-  add(box(0.12, 0.12, 0.12), [1.08, 0, 0], 2.2, 0.4, undefined, orb);
-  const fr = new THREE.Group(); fr.position.set(1.15, 1.25, 0.55); fr.rotation.y = -0.6; P.add(fr);
-  const frm = add(rb(1.3, 0.9, 0.05, 0.04), [0, 0, 0], 0.8, 0.45, undefined, fr);
-  add(box(1.22, 0.1, 0.03), [0, 0.36, 0.03], 1.6, 0, undefined, fr);
-  for (let i = 0; i < 3; i++) add(cyl(0.025, 0.025, 0.02, 10), [-0.55 + i * 0.07, 0.36, 0.06], 2.4, 0, [Math.PI / 2, 0, 0], fr);
-  add(box(0.56, 0.36, 0.03), [-0.3, 0.05, 0.03], 1.2, 0.3, undefined, fr);
-  for (let i = 0; i < 3; i++) add(box(0.5, 0.05, 0.03), [0.32, 0.15 - i * 0.12, 0.03], 1.5, 0, undefined, fr);
-  const cur = add(new THREE.ConeGeometry(0.06, 0.16, 3), [0.2, -0.22, 0.1], 2.6, 0.4, [0, 0, 0.5], fr);
-  const pc: THREE.Mesh[] = [];
-  for (let i = 0; i < 4; i++) pc.push(add(box(0.34, 0.26, 0.34), [-1.15 + (i % 2) * 0.38, 0.25 + Math.floor(i / 2) * 0.28, 0.8 - (i % 2) * 0.1], 0.9, 0.45, undefined, P));
+  const gc = v3(-0.15, 1.45, -0.25);
+  const gb = new THREE.Group(); gb.position.copy(gc); P.add(gb);
+  wire(new THREE.SphereGeometry(0.72, 16, 10), [0, 0, 0], 0.5, gb);
+  add(new THREE.SphereGeometry(0.7, 28, 18), [0, 0, 0], 0.55, 0, undefined, gb);
+  add(cyl(0.05, 0.12, 0.7, 8), [gc.x, 0.45, gc.z], 0.9, 0.3, undefined, P);
+  const orb = new THREE.Group(); orb.position.copy(gc); orb.rotation.set(1.2, 0, 0.3); P.add(orb);
+  add(new THREE.TorusGeometry(1.0, 0.012, 4, 90), [0, 0, 0], 1.8, 0, undefined, orb);
+  add(box(0.1, 0.1, 0.1), [1.0, 0, 0], 2.2, 0.4, undefined, orb);
+  const pg = (x: number, y: number, z: number, w: number, h: number, ry: number) => {
+    const fr = new THREE.Group(); fr.position.set(x, y, z); fr.rotation.y = ry; P.add(fr);
+    const f = add(box(w, h, 0.04), [0, 0, 0], 0.75, 0.45, undefined, fr);
+    add(box(w - 0.06, 0.06, 0.03), [0, h / 2 - 0.07, 0.03], 1.5, 0, undefined, fr);
+    return { fr, f, y };
+  };
+  const ps = [pg(1.3, 1.6, 0.5, 1.0, 0.72, -0.6), pg(0.95, 0.62, 1.1, 0.9, 0.6, -0.5), pg(-1.25, 1.0, 0.85, 0.56, 0.8, -0.25), pg(0.45, 2.7, 0.3, 0.8, 0.56, -0.55)];
+  const [a, b, c, d] = ps.map((q) => q.fr);
+  add(box(0.88, 0.24, 0.03), [0, 0.1, 0.03], 1.2, 0.3, undefined, a);
+  for (let i = 0; i < 3; i++) add(box(0.4 - i * 0.08, 0.03, 0.03), [-0.24 + i * 0.04, -0.1 - i * 0.07, 0.03], 1.5, 0, undefined, a);
+  add(rb(0.22, 0.08, 0.03, 0.02), [0.3, -0.22, 0.04], 2, 0.3, undefined, a);
+  add(box(0.16, 0.44, 0.03), [-0.33, -0.05, 0.03], 1.1, 0.3, undefined, b);
+  for (let i = 0; i < 3; i++) { add(box(0.12, 0.1, 0.03), [-0.13, 0.15 - i * 0.14, 0.03], 1.4, 0.3, undefined, b); add(box(0.38, 0.03, 0.03), [0.17, 0.17 - i * 0.14, 0.03], 1.5, 0, undefined, b); add(box(0.26, 0.02, 0.03), [0.11, 0.12 - i * 0.14, 0.03], 1.2, 0, undefined, b); }
+  add(new THREE.TorusGeometry(0.08, 0.012, 4, 24), [0, 0.2, 0.03], 2, 0, undefined, c);
+  for (let i = 0; i < 2; i++) add(rb(0.42, 0.08, 0.03, 0.015), [0, 0.02 - i * 0.14, 0.03], 1.1, 0.35, undefined, c);
+  add(rb(0.42, 0.09, 0.04, 0.02), [0, -0.27, 0.04], 2, 0.35, undefined, c);
+  const car = add(box(0.012, 0.06, 0.02), [-0.16, -0.12, 0.05], 2.6, 0, undefined, c);
+  for (let i = 0; i < 4; i++) { add(box(0.28, 0.13, 0.03), [-0.17 + (i % 2) * 0.34, 0.1 - Math.floor(i / 2) * 0.2, 0.03], 1.2, 0.3, undefined, d); add(box(0.12, 0.02, 0.03), [-0.24 + (i % 2) * 0.34, 0.01 - Math.floor(i / 2) * 0.2, 0.03], 1.8, 0, undefined, d); }
+  const bag = new THREE.Group(); bag.position.set(0.55, -0.32, 0.15); d.add(bag);
+  add(box(0.2, 0.22, 0.1), [0, 0, 0], 1.1, 0.4, undefined, bag);
+  add(new THREE.TorusGeometry(0.06, 0.01, 4, 20, Math.PI), [0, 0.11, 0], 2, 0, undefined, bag);
+  const lp: number[] = [];
+  ps.forEach(({ fr }) => lp.push(gc.x, gc.y, gc.z, fr.position.x, fr.position.y, fr.position.z));
+  const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.Float32BufferAttribute(lp, 3));
+  P.add(new THREE.LineSegments(lg, em(0.3)));
+  const pk = ps.map(() => add(new THREE.OctahedronGeometry(0.04), [0, 0, 0], 2.6, 0, undefined, P));
   return {
-    tick: (t) => { gb.rotation.y = t * 0.25; orb.rotation.z = 0.3 + t * 0.5; cur.position.x = 0.2 + Math.sin(t * 0.9) * 0.3; cur.position.y = -0.22 + Math.cos(t * 1.3) * 0.08; pc[3].position.y = 0.53 + Math.abs(Math.sin(t * 1.4)) * 0.18; },
-    at: [{ o: frm, p: [0, 0, 0], r: 0.7 }, { o: glb, p: [0, 0, 0], r: 0.85 }, { o: pc[1], p: [0, 0.1, 0], r: 0.5 }],
+    tick: (t) => {
+      gb.rotation.y = t * 0.25; orb.rotation.z = 0.3 + t * 0.5;
+      ps.forEach((q, i) => { q.fr.position.y = q.y + Math.sin(t * 0.8 + i * 1.7) * 0.05; });
+      car.visible = Math.sin(t * 6) > 0;
+      bag.rotation.y = Math.sin(t * 1.2) * 0.4;
+      pk.forEach((m, i) => { const u = (t * 0.4 + i * 0.27) % 1; m.position.copy(gc).lerp(ps[i].fr.position, u); });
+    },
+    at: ps.map((q, i) => ({ o: q.f, p: [0, 0, 0], r: [0.65, 0.58, 0.55, 0.55][i] })),
   };
 }
 
-function lmApp(k: Kit, P: THREE.Group): Lm {
+function lmSys(k: Kit, P: THREE.Group): Lm {
   const { add } = k;
   add(cyl(1.5, 1.6, 0.12, 6), [0, 0.06, 0], 0.7, 0.35, undefined, P);
-  const ph = new THREE.Group(); ph.position.set(-0.55, 1.05, 0.2); ph.rotation.y = -0.35; P.add(ph);
-  const bd = add(rb(0.82, 1.62, 0.09, 0.12), [0, 0, 0], 0.9, 0.45, undefined, ph);
-  add(rb(0.7, 1.44, 0.02, 0.06), [0, 0, 0.05], 0.7, 0.25, undefined, ph);
-  add(box(0.22, 0.04, 0.02), [0, 0.66, 0.06], 1.8, 0, undefined, ph);
-  const ic: THREE.Mesh[] = [];
-  for (let i = 0; i < 12; i++) ic.push(add(rb(0.13, 0.13, 0.02, 0.03), [-0.21 + (i % 3) * 0.21, 0.42 - Math.floor(i / 3) * 0.24, 0.07], 1.4, 0.3, undefined, ph));
-  const db = new THREE.Group(); db.position.set(0.65, 1.0, -0.35); db.rotation.set(-0.1, -0.5, 0); P.add(db);
-  const mon = add(rb(1.4, 0.95, 0.05, 0.04), [0, 0, 0], 0.8, 0.45, undefined, db);
-  add(box(0.06, 0.5, 0.06), [0, -0.7, -0.05], 0.9, 0.3, undefined, db);
-  const bars: THREE.Mesh[] = [];
-  for (let i = 0; i < 6; i++) { const m = add(box(0.12, 1, 0.03), [-0.48 + i * 0.17, -0.38, 0.04], 1.5, 0.3, undefined, db); m.geometry.translate(0, 0.5, 0); bars.push(m); }
-  add(tube([[-0.55, 0.15, 0.05], [-0.25, 0.3, 0.05], [0.05, 0.22, 0.05], [0.3, 0.38, 0.05], [0.55, 0.33, 0.05]], 0.012, 40), [0, 0, 0], 2, 0, undefined, db);
-  const gt = new THREE.Group(); gt.position.set(0.55, 0.12, 0.95); gt.rotation.y = -0.4; P.add(gt);
-  add(box(0.1, 0.9, 0.1), [-0.35, 0.45, 0], 1, 0.4, undefined, gt);
-  add(box(0.1, 0.9, 0.1), [0.35, 0.45, 0], 1, 0.4, undefined, gt);
-  const bm = add(box(0.9, 0.1, 0.12), [0, 0.92, 0], 1.1, 0.4, undefined, gt);
-  const card = add(rb(0.3, 0.2, 0.02, 0.03), [0, 0.45, 0.4], 2, 0.4, undefined, gt);
+  const mn = new THREE.Group(); mn.position.set(-0.35, 1.35, -0.6); mn.rotation.y = -0.45; P.add(mn);
+  const scr = add(box(1.5, 1.0, 0.05), [0, 0, 0], 0.8, 0.45, undefined, mn);
+  add(box(0.08, 0.6, 0.08), [0, -0.78, -0.05], 0.9, 0.3, undefined, mn);
+  add(box(0.5, 0.04, 0.3), [0, -1.08, -0.05], 0.9, 0.3, undefined, mn);
+  add(box(1.38, 0.09, 0.03), [0, 0.39, 0.03], 1.6, 0, undefined, mn);
+  for (let r = 0; r < 6; r++) [[-0.5, 0.3], [-0.04, 0.5], [0.48, 0.3]].forEach(([x, w]) => add(box(w, 0.045, 0.03), [x, 0.24 - r * 0.12, 0.03], 1.1, 0, undefined, mn));
+  const hi = add(box(1.4, 0.1, 0.02), [0, 0.24, 0.035], 1.8, 0.3, undefined, mn);
+  const cs = new THREE.Group(); cs.position.set(0.45, 0.12, 0.8); cs.rotation.y = -0.35; P.add(cs);
+  const desk = add(rb(1.5, 0.3, 0.72, 0.04), [0, 0.15, 0], 0.75, 0.45, undefined, cs);
+  const fd: THREE.Mesh[] = [];
+  for (let i = 0; i < 5; i++) { add(box(0.025, 0.01, 0.46), [-0.62 + i * 0.13, 0.31, 0], 1.8, 0, undefined, cs); fd.push(add(box(0.09, 0.05, 0.06), [-0.62 + i * 0.13, 0.33, 0], 1.6, 0.35, undefined, cs)); }
+  const kn: THREE.Group[] = [];
+  for (let i = 0; i < 3; i++) { const q = new THREE.Group(); q.position.set(0.12 + i * 0.2, 0.33, -0.16); cs.add(q); kn.push(q); add(cyl(0.065, 0.075, 0.06, 16), [0, 0, 0], 1.4, 0.3, undefined, q); add(box(0.012, 0.02, 0.06), [0, 0.035, 0.03], 2.6, 0, undefined, q); }
+  const tg: THREE.Mesh[] = [];
+  for (let i = 0; i < 4; i++) tg.push(add(box(0.03, 0.1, 0.03), [0.1 + i * 0.15, 0.34, 0.18], 1.8, 0.3, undefined, cs));
+  const led: THREE.Mesh[] = [];
+  for (let i = 0; i < 8; i++) led.push(add(box(0.05, 0.02, 0.03), [-0.62 + i * 0.07, 0.31, 0.3], 2.4, 0, undefined, cs));
+  const db = new THREE.Group(); db.position.set(1.3, 0.12, -0.5); P.add(db);
+  const dk: THREE.Mesh[] = [];
+  for (let i = 0; i < 3; i++) {
+    const y = 0.17 + i * 0.36;
+    dk.push(add(cyl(0.42, 0.42, 0.28, 32), [0, y, 0], 0.8, 0.3, undefined, db));
+    for (const e of [-0.14, 0.14]) add(new THREE.TorusGeometry(0.42, 0.01, 4, 48), [0, y + e, 0], 1.8, 0, [Math.PI / 2, 0, 0], db);
+  }
+  const dl = Array.from({ length: 3 }, (_, i) => add(box(0.06, 0.03, 0.03), [0.12, 0.17 + i * 0.36, 0.41], 2.6, 0, undefined, db));
+  const sy: THREE.Mesh[] = [];
+  for (let i = 0; i < 3; i++) sy.push(add(new THREE.TorusGeometry(0.3, 0.008, 4, 40), [0, 1.2, 0], 2, 0, [Math.PI / 2, 0, 0], db));
+  const ph = new THREE.Group(); ph.position.set(-1.25, 0.72, 0.55); ph.rotation.y = -0.3; P.add(ph);
+  const bd = add(rb(0.46, 0.92, 0.06, 0.07), [0, 0, 0], 0.9, 0.45, undefined, ph);
+  add(box(0.38, 0.78, 0.02), [0, 0, 0.035], 0.7, 0.3, undefined, ph);
+  const pb: THREE.Mesh[] = [];
+  for (let i = 0; i < 4; i++) { const m = add(box(0.06, 1, 0.02), [-0.12 + i * 0.08, -0.3, 0.05], 1.6, 0, undefined, ph); m.geometry.translate(0, 0.5, 0); pb.push(m); }
+  add(tube([[1.0, 0.14, -0.3], [0.4, 0.14, -0.3], [0.1, 0.14, -0.6], [-0.2, 0.14, -0.6]], 0.02, 30), [0, 0, 0], 1.6, 0, undefined, P);
+  add(tube([[0.2, 0.14, 0.45], [0.0, 0.14, 0.1], [-0.3, 0.14, -0.4]], 0.02, 24), [0, 0, 0], 1.6, 0, undefined, P);
   return {
     tick: (t) => {
-      bars.forEach((m, i) => { m.scale.y = 0.15 + 0.5 * (0.5 + 0.5 * Math.sin(t * 1.1 + i * 0.9)); });
-      ic.forEach((m, i) => { m.scale.setScalar(i === Math.floor(t * 1.5) % 12 ? 1.35 : 1); });
-      card.position.z = 0.4 - ((t * 0.5) % 1) * 0.8;
+      hi.position.y = 0.24 - (Math.floor(t * 1.2) % 6) * 0.12;
+      fd.forEach((m, i) => { m.position.z = Math.sin(t * 0.9 + i * 1.3) * 0.18; });
+      kn.forEach((q, i) => { q.rotation.y = Math.sin(t * 0.6 + i * 2) * 2; });
+      tg.forEach((m, i) => { m.rotation.x = Math.sin(t * 0.7 + i * 2.1) > 0 ? 0.45 : -0.45; });
+      led.forEach((m, i) => { m.visible = i < 3 + 4 * (0.5 + 0.5 * Math.sin(t * 2.3)); });
+      dl.forEach((m, i) => { m.visible = Math.sin(t * 7 + i * 2.2) > 0; });
+      sy.forEach((m, i) => { const u = (t * 0.4 + i / 3) % 1; m.position.y = 1.15 + u * 0.7; m.scale.setScalar(1 - u * 0.5); m.visible = u < 0.9; });
+      pb.forEach((m, i) => { m.scale.y = 0.15 + 0.35 * (0.5 + 0.5 * Math.sin(t * 1.3 + i * 1.1)); });
     },
-    at: [{ o: bd, p: [0, 0, 0], r: 0.8 }, { o: mon, p: [0, 0, 0], r: 0.72 }, { o: bm, p: [0, -0.4, 0], r: 0.55 }],
+    at: [{ o: scr, p: [0, 0, 0], r: 0.75 }, { o: desk, p: [0, 0.1, 0], r: 0.7 }, { o: dk[1], p: [0, 0, 0], r: 0.6 }, { o: bd, p: [0, 0, 0], r: 0.5 }],
   };
 }
 
@@ -583,32 +628,35 @@ function lmAi(k: Kit, P: THREE.Group): Lm {
 }
 
 function lmSec(k: Kit, P: THREE.Group, fl = false): Lm {
-  const { add, wire } = k;
+  const { add, em } = k;
   add(cyl(1.7, 1.8, 0.14, 6), [0, 0.07, 0], 0.8, 0.4, undefined, P);
   const rd = new THREE.Group(); rd.position.y = 0.16; P.add(rd);
-  add(new THREE.TorusGeometry(1.55, 0.015, 4, 120), [0, 0, 0], 2, 0, [Math.PI / 2, 0, 0], P).position.y = 0.16;
+  const rg = add(new THREE.TorusGeometry(1.55, 0.015, 4, 120), [0, 0.16, 0], 2, 0, [Math.PI / 2, 0, 0], P);
   add(new THREE.TorusGeometry(1.05, 0.01, 4, 90), [0, 0.16, 0], 1.6, 0, [Math.PI / 2, 0, 0], P);
   add(new THREE.CircleGeometry(1.55, 30, 0, 0.7), [0, 0, 0], 0.9, 0, [-Math.PI / 2, 0, 0], rd);
-  const lk = new THREE.Group(); lk.position.set(0, 0.35, 0); lk.rotation.y = -0.45; P.add(lk);
-  const body = add(rb(1.4, 1.1, 0.5, 0.14), [0, 0.6, 0], 1.25, 0.6, undefined, lk);
+  const sp = new THREE.Shape();
+  sp.moveTo(-0.72, 0.6); sp.lineTo(0.72, 0.6); sp.lineTo(0.72, 0.05); sp.quadraticCurveTo(0.7, -0.55, 0, -0.9); sp.quadraticCurveTo(-0.7, -0.55, -0.72, 0.05); sp.closePath();
+  const lk = new THREE.Group(); lk.position.set(0, 0.25, 0); lk.rotation.y = -0.45; P.add(lk);
+  add(new THREE.ExtrudeGeometry(sp, { depth: 0.42, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2, curveSegments: 16 }), [0, 1.0, -0.21], 1.2, 0.6, undefined, lk);
   const sh = new THREE.Group(); lk.add(sh);
-  add(tube([[-0.45, 1.1, 0], [-0.45, 1.6, 0], [-0.35, 1.92, 0], [0, 2.05, 0], [0.35, 1.92, 0], [0.45, 1.6, 0], [0.45, 1.1, 0]], 0.1, 70), [0, 0, 0], 1.4, 0, undefined, sh);
-  const kh = new THREE.Shape();
-  kh.absarc(0, 0.08, 0.11, 0, TAU, false);
-  const kt = new THREE.Shape();
-  kt.moveTo(-0.05, 0.02); kt.lineTo(0.05, 0.02); kt.lineTo(0.08, -0.22); kt.lineTo(-0.08, -0.22); kt.closePath();
-  const kg = new THREE.Group(); kg.position.set(0, 0.62, 0.26); lk.add(kg);
-  const hole = add(new THREE.ExtrudeGeometry([kh, kt], { depth: 0.03, bevelEnabled: false, curveSegments: 20 }), [0, 0, 0], 3, 0.6, undefined, kg);
-  add(new THREE.TorusGeometry(0.2, 0.012, 4, 40), [0, 0.02, 0.02], 2.4, 0, undefined, kg);
-  for (let i = 0; i < 8; i++) {
-    const q = (i / 8) * TAU + 0.2, r0 = 0.24, r1 = 0.36 + (i % 3) * 0.06;
+  add(tube([[-0.45, 1.5, 0], [-0.45, 2.05, 0], [-0.36, 2.4, 0], [0, 2.56, 0], [0.36, 2.4, 0], [0.45, 2.05, 0], [0.45, 1.5, 0]], 0.11, 70), [0, 0, 0], 1.4, 0, undefined, sh);
+  const dg = new THREE.Group(); dg.position.set(0, 1.0, 0.27); lk.add(dg);
+  const dr = add(new THREE.TorusGeometry(0.34, 0.03, 8, 48), [0, 0, 0], 1.8, 0, undefined, dg);
+  const dw = new THREE.Group(); dg.add(dw);
+  add(cyl(0.3, 0.3, 0.04, 40), [0, 0, 0], 0.9, 0.3, [Math.PI / 2, 0, 0], dw);
+  for (let i = 0; i < 40; i++) { const q = (i / 40) * TAU, l = i % 5 ? 0.04 : 0.08; add(box(0.01, l, 0.01), [Math.cos(q) * (0.27 - l / 2), Math.sin(q) * (0.27 - l / 2), 0.03], 2.4, 0, [0, 0, q - Math.PI / 2], dw); }
+  add(cyl(0.09, 0.1, 0.1, 16), [0, 0, 0.06], 1.5, 0.35, [Math.PI / 2, 0, 0], dw);
+  add(new THREE.ConeGeometry(0.04, 0.08, 3), [0, 0.41, 0.02], 2.8, 0, [0, 0, Math.PI], dg);
+  for (let i = 0; i < 6; i++) {
+    const q = (i / 6) * TAU + 0.5, r0 = 0.4, r1 = 0.52 + (i % 2) * 0.06;
     const x0 = Math.cos(q) * r0, y0 = Math.sin(q) * r0, x1 = Math.cos(q) * r1, y1 = Math.sin(q) * r1;
-    add(box(Math.hypot(x1 - x0, y1 - y0), 0.012, 0.01), [(x0 + x1) / 2, 0.02 + (y0 + y1) / 2, 0.02], 2, 0, [0, 0, q], kg);
-    add(cyl(0.02, 0.02, 0.01, 8), [x1, 0.02 + y1, 0.02], 2.6, 0, [Math.PI / 2, 0, 0], kg);
+    add(box(Math.hypot(x1 - x0, y1 - y0), 0.012, 0.01), [(x0 + x1) / 2, (y0 + y1) / 2, 0.0], 2, 0, [0, 0, q], dg);
+    add(cyl(0.02, 0.02, 0.01, 8), [x1, y1, 0.0], 2.6, 0, [Math.PI / 2, 0, 0], dg);
   }
-  const prb = add(new THREE.ConeGeometry(0.035, 0.6, 6), [0, 0.62, 0.9], 2.4, 0.4, [-Math.PI / 2, 0, 0], lk);
-  const dm = new THREE.Group(); dm.position.y = 0.2; P.add(dm);
-  if (!fl) wire(new THREE.IcosahedronGeometry(1.75, 1), [0, 0.9, 0], 0.16, dm);
+  const sg = new THREE.Group(); sg.position.set(0, 1.25, -0.55); lk.add(sg);
+  const sl = (sc: number, o: number) => { const l = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(sp.getPoints(24).map((p) => v3(p.x * sc, p.y * sc, 0))), em(o)); sg.add(l); return l; };
+  const so = sl(1.9, 0.55);
+  if (!fl) sl(1.7, 0.25);
   const bits = new THREE.Group(); bits.position.y = 1.0; P.add(bits);
   const bm: THREE.Mesh[] = [];
   for (let i = 0; i < 20; i++) { const q = (i / 20) * TAU; const one = (i * 7) % 3 === 0; bm.push(add(box(0.04, one ? 0.18 : 0.1, 0.04), [Math.cos(q) * 1.35, 0, Math.sin(q) * 1.35], 2.2, 0, undefined, bits)); }
@@ -619,20 +667,20 @@ function lmSec(k: Kit, P: THREE.Group, fl = false): Lm {
   const gr = new THREE.Group(); gr.position.set(-1.45, 0.55, 0.75); gr.rotation.y = -0.5; P.add(gr);
   const gear = add(new THREE.TorusGeometry(0.22, 0.06, 8, 30), [0, 0, 0], 1.3, 0.3, undefined, gr);
   for (let i = 0; i < 9; i++) { const q = (i / 9) * TAU; add(box(0.1, 0.1, 0.1), [Math.cos(q) * 0.3, Math.sin(q) * 0.3, 0], 1.3, 0.3, [0, 0, q], gear); }
+  const CB = [0, 1.9, 0.7, 3.4];
   return {
     tick: (t) => {
       rd.rotation.y = -t * 1.2;
-      dm.rotation.y = t * 0.12;
       bits.rotation.y = -t * 0.4;
       bm.forEach((m, i) => { m.visible = Math.sin(t * 3 + i * 1.7) > -0.6; });
-      const c = (t % 6) / 6;
-      prb.position.z = 0.9 - sm(cl(c / 0.4)) * 0.38 + sm(cl((c - 0.7) / 0.25)) * 0.38;
-      sh.position.y = sm(cl((c - 0.42) / 0.08)) * (1 - sm(cl((c - 0.62) / 0.08))) * 0.3;
-      hole.scale.setScalar(c > 0.4 && c < 0.65 ? 1.25 : 1);
+      const c = (t % 8) / 8, st4 = Math.min(3, Math.floor(c / 0.15)), lo = c / 0.15 - st4;
+      dw.rotation.z = c < 0.6 ? CB[st4] + (CB[Math.min(3, st4 + 1)] - CB[st4]) * sm(cl(lo * 1.5)) : CB[3] * (1 - sm(cl((c - 0.85) / 0.15)));
+      sh.position.y = sm(cl((c - 0.6) / 0.06)) * (1 - sm(cl((c - 0.82) / 0.06))) * 0.3;
+      so.scale.setScalar(1 + Math.sin(t * 1.5) * 0.03);
       leds.forEach((m, i) => { m.visible = Math.sin(t * 4 + i * 2.3) > -0.3; });
       gear.rotation.z = t * 0.8;
     },
-    at: [{ o: hole, p: [0, 0, 0], r: 0.42 }, { o: dm, p: [0, 2.2, 0], r: 0.6 }, { o: rack, p: [0, 0, 0], r: 0.7 }, { o: gear, p: [0, 0, 0], r: 0.45 }],
+    at: [{ o: dr, p: [0, 0, 0], r: 0.42 }, { o: rg, p: [1.55, 0, 0], r: 0.5 }, { o: rack, p: [0, 0, 0], r: 0.7 }, { o: gear, p: [0, 0, 0], r: 0.45 }],
   };
 }
 
@@ -646,7 +694,7 @@ function City({ fl, mob }: { fl: boolean; mob: boolean }) {
     const G = new THREE.Group(); root.add(G);
     G.add(k.g);
     const r = rnd(41);
-    const lms: Lm[] = ([lmWeb, lmApp, lmAi, lmSec] as ((k: Kit, P: THREE.Group, fl?: boolean) => Lm)[]).map((fn, i) => {
+    const lms: Lm[] = ([lmWeb, lmSys, lmAi, lmSec] as ((k: Kit, P: THREE.Group, fl?: boolean) => Lm)[]).map((fn, i) => {
       const P = new THREE.Group(); P.position.set(DC[i][0], 0, DC[i][1]); P.rotation.y = -0.3; k.g.add(P);
       return fn(k, P, fl);
     });
@@ -725,7 +773,7 @@ function City({ fl, mob }: { fl: boolean; mob: boolean }) {
     const n = C.lms[gi].at.length;
     const fr = cl(u - gi + 0.5);
     const j = Math.min(n - 1, Math.floor(fr * n));
-    const base = [0, 3, 6, 9][gi];
+    const base = C.lms.slice(0, gi).reduce((q, l) => q + l.at.length, 0);
     const a = C.at[base + j];
     a.o.updateMatrixWorld(true);
     tmp.set(a.p[0], a.p[1], a.p[2]);
