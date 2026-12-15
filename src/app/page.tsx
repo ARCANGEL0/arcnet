@@ -4,7 +4,7 @@ import Drive from "@/components/Drive";
 import Hud from "@/components/Hud";
 import Nav from "@/components/Nav";
 import Rv from "@/components/Rv";
-import Helix from "@/components/Helix";
+import Grid from "@/components/Grid";
 import Car from "@/components/Car";
 import CopyMail from "@/components/CopyMail";
 import { CONTACT, REVIEWS, SERVICES } from "@/lib/data";
@@ -51,7 +51,7 @@ export default function Home() {
               <h2 data-rv="">{t.svcH}</h2>
               <p className="p">{t.svcSub}</p>
             </header>
-            <Helix />
+            <Grid />
           </div>
           {SERVICES.map((s, i) => (
             <article className="sv-b" key={s.id} id={`s-${s.id}`} data-b={s.code}>

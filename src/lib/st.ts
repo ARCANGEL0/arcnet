@@ -18,3 +18,5 @@ export const sub = (f: Fn) => {
 };
 
 export const ping = () => subs.forEach((f) => f());
+
+export const cv = { on: 0, a: [] as number[][], n: [] as number[][] };
